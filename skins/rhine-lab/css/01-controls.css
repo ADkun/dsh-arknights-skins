@@ -1,0 +1,307 @@
+/* Controls: DSH's shared primitives redrawn as the RHINE OS canonical controls.
+   Heights: buttons 30 / 24, selects 28, segmented 26, fields 30. Hover = ink wipe from the left. */
+
+/* ── Button ── outline by default; primary = ink fill; ghost = no outline. */
+/* Positioned for the wipe at zero specificity: where DSH positions a button itself (the guide cards' full-size
+   hit areas are absolute), its own position must win. */
+:where($S @@btn) { position: relative; }
+$S @@btn {
+  isolation: isolate; gap: 8px; border: 0; border-radius: 0;
+  font-family: var(--rl-f-body); font-weight: 600; font-size: 12.5px; line-height: 1;
+  transition: color var(--rl-t) var(--rl-ease);
+}
+$S @@btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--rl-t) var(--rl-ease);
+}
+$S @@btn:hover:not(:disabled) { color: var(--rl-paper-2); background: transparent; }
+$S @@btn:hover:not(:disabled)::before { transform: scaleX(1); }
+$S @@btn:active:not(:disabled) { transform: translateY(1px); }
+$S @@btn:disabled { opacity: 1; color: var(--rl-ink-4); }
+$S @@btn[class~="O0EOaW_md"] { height: 30px; padding: 0 14px; }
+$S @@btn.sm { height: 24px; padding: 0 9px; font-size: 12px; gap: 6px; }
+$S @@btn.outline { border: 0; box-shadow: inset 0 0 0 1px var(--rl-ink); background: transparent; }
+$S @@btn.outline:disabled { box-shadow: inset 0 0 0 1px var(--rl-ink-5); }
+$S @@btn.primary { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@btn.primary::before { background: var(--rl-ink-2); }
+$S @@btn.primary:hover:not(:disabled) { background: var(--rl-ink); }
+/* A play triangle slides in after the label on hover. It moves by transform and its space is always held:
+   a width change on hover can reflow a toolbar out from under the pointer, end the hover, reflow back, and
+   loop (the plugins page header did exactly that). */
+$S @@btn.primary::after {
+  content: ''; width: 0; height: 0; margin-left: -2px; opacity: 0; transform: translateX(-5px);
+  border-left: 4px solid currentColor; border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent;
+  transition: opacity var(--rl-t-fast) linear, transform var(--rl-t) var(--rl-ease);
+}
+$S @@btn.primary:hover:not(:disabled)::after { opacity: 1; transform: none; }
+$S @@btn.primary:disabled { background: var(--rl-ink-5); color: var(--rl-paper-2); }
+$S @@btn.ghost:active:not(:disabled) { background: transparent; }
+$S @@btn.toolbar { background: rgba(10, 9, 8, .62); color: #F2F0EC; }
+$S @@btn.toolbar::before { background: #0A0908; }
+
+/* ── Switch ── square; on = ink wipe + lime knob. */
+$S @@switch {
+  width: 50px; height: 22px; padding: 0; border-radius: 0; isolation: isolate;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink);
+}
+$S @@switch[aria-checked="true"] { background: transparent; }
+$S @@switch::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  clip-path: inset(0 100% 0 0); transition: clip-path .16s var(--rl-snap);
+}
+$S @@switch::after {
+  content: 'OFF'; position: absolute; right: 6px; top: 0;
+  font: 700 7.5px/22px var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
+}
+$S @@switch[aria-checked="true"]::before { clip-path: inset(0); }
+$S @@switch[aria-checked="true"]::after { content: 'ON'; right: auto; left: 7px; color: var(--rl-paper-2); }
+$S @@switch @@switch.thumb {
+  position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 0;
+  background: var(--rl-ink); transform: none;
+  transition: transform .18s var(--rl-snap), background-color 0s linear 80ms;
+}
+$S @@switch[aria-checked="true"] @@switch.thumb { transform: translateX(28px); background: var(--rl-lime); }
+$S @@switch:active @@switch.thumb { width: 16px; }
+$S @@switch:disabled { opacity: 1; box-shadow: inset 0 0 0 1px var(--rl-ink-5); }
+$S @@switch:disabled @@switch.thumb { background: var(--rl-ink-5); }
+
+/* ── Select pill (<hash>_selector) ── outlined box, full-height ink cap on the left;
+   hover / open = the cap wipes across the whole box. */
+$S @@select {
+  position: relative; isolation: isolate; overflow: clip; gap: 8px; height: 28px; padding: 0 9px 0 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink);
+  font-size: 12.5px; line-height: 1; font-weight: 500; color: var(--rl-ink); white-space: nowrap;
+  transition: color var(--rl-t) var(--rl-ease);
+}
+$S @@select::before { content: ''; align-self: stretch; width: 8px; flex: none; background: var(--rl-ink); }
+$S @@select::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: translateX(calc(8px - 100%)); transition: transform var(--rl-t) var(--rl-ease);
+}
+$S @@select:hover, $S @@select[aria-expanded="true"] { background: transparent; color: var(--rl-paper-2); }
+$S @@select:hover::after, $S @@select[aria-expanded="true"]::after { transform: none; }
+$S @@select svg { width: 12px; height: 12px; flex: none; transition: transform var(--rl-t) var(--rl-ease); }
+$S @@select[aria-expanded="true"] svg { transform: rotate(180deg); }
+$S @@select:disabled { box-shadow: inset 0 0 0 1px var(--rl-ink-5); color: var(--rl-ink-4); }
+$S @@select:disabled::before { background: var(--rl-ink-5); }
+
+/* ── SegmentedControl and SegmentedTabs ── outlined; a sliding ink block. */
+$S @@segment { gap: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); isolation: isolate; }
+$S @@segment.indicator {
+  top: 0; left: 0; height: 100%; border-radius: 0; background: var(--rl-ink); box-shadow: none; z-index: 0;
+  width: calc(100% / var(--dsh-segment-count)); transform: translateX(calc(var(--dsh-segment-index) * 100%));
+  transition: transform .22s var(--rl-snap);
+}
+$S @@segment.tab { height: 26px; padding: 0 14px; border-radius: 0; font-size: 12.5px; font-weight: 500; color: var(--rl-ink); transition: color .22s var(--rl-snap); }
+$S @@segment.tab[aria-selected="true"] { color: var(--rl-paper-2); }
+$S @@tabs { padding: 0; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); }
+$S @@tabs.indicator { inset: 0 auto 0 0; border: 0; border-radius: 0; background: var(--rl-ink); transition: transform .22s var(--rl-snap); }
+$S @@tabs.tab { height: 28px; border-radius: 0; font-size: 12.5px; color: var(--rl-ink); transition: color .22s var(--rl-snap); }
+$S @@tabs.tab[aria-selected="true"] { color: var(--rl-paper-2); font-weight: 600; }
+/* No gap around the indicator (it slides flush in the ink box), and tabs that are also pills (the plugins
+   page's 已安装 / 发现) keep no plate of their own: the pill fill would cover the indicator. */
+$S @@tabs { --segmented-tabs-inset: 0px; }
+$S @@tabs @@tabs.tab { background: transparent; box-shadow: none; }
+$S @@tabs @@tabs.tab:not([aria-selected="true"]):hover { background: rgba(10,9,8,.06); }
+
+/* ── Pill ── a flat plate; active = ink outline. */
+$S @@pill { border-radius: 0; background: var(--rl-paper-0); color: var(--rl-ink-2); }
+$S @@pill.active { background: transparent; color: var(--rl-ink); box-shadow: inset 0 0 0 1px var(--rl-ink); }
+
+/* ── Text field (14sgc, settings form) ── outlined; the black left bar widens on focus. */
+$S @@input.wrap, $S @@form.input {
+  position: relative; border: 0; border-radius: 0; background: var(--rl-sheet);
+  box-shadow: inset 0 0 0 1px var(--rl-ink); padding-left: 16px;
+}
+$S @@input.wrap { height: 30px; }
+$S @@input.wrap::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--rl-ink);
+  transition: width var(--rl-t) var(--rl-snap);
+}
+$S @@input.wrap:focus-within::before { width: 10px; }
+$S @@input.wrap input { font-size: 12.5px; }
+$S @@form.input { height: 30px; border-left: 6px solid var(--rl-ink); padding-left: 10px; transition: border-left-width var(--rl-t) var(--rl-snap); }
+$S @@form.input:focus-visible { border-left-width: 10px; outline: 0; }
+$S @@form.input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--rl-orange); border-left-color: var(--rl-orange); }
+$S @@inlineEditor { border: 0; border-radius: 0; background: var(--rl-sheet); box-shadow: inset 0 0 0 1px var(--rl-ink); }
+$S @@form.save { border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2); height: 28px; }
+
+/* DSH draws the mark and the mixed-state dash. Keep the native high-contrast fallback. */
+@media (forced-colors: none) {
+  $S @@checkbox input {
+    appearance: none; width: 15px; height: 15px; margin: 0; flex: none; border: 0; border-radius: 0;
+    cursor: inherit; box-shadow: inset 0 0 0 1px var(--rl-ink); background: transparent; transition: background-color .12s linear;
+  }
+  $S @@checkbox input:is(:checked, :indeterminate) { background: var(--rl-ink); }
+  $S @@checkbox [class~="xfoxfW_mark"] { color: var(--rl-paper-2); }
+  $S @@checkbox [class~="xfoxfW_dash"] { background: var(--rl-paper-2); }
+}
+
+/* ── Tag ── PV tags: flat rectangles, uppercase-friendly. */
+$S @@tag { border-radius: 0; padding: 0 6px; height: 16px; font-size: 10.5px; line-height: 16px; }
+$S @@tag[data-tone="outline"] { border: 0; box-shadow: inset 0 0 0 1px var(--rl-ink); color: var(--rl-ink); }
+$S @@tag[data-tone="solid"] { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@tag[data-tone="neutral"] { background: var(--rl-paper-0); color: var(--rl-ink-3); }
+$S @@tag[data-tone="success"] { background: var(--rl-lime); color: #0A0908; }
+$S @@tag[data-tone="info"] { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@tag[data-tone="warning"], $S @@tag[data-tone="danger"] { background: transparent; color: var(--rl-orange-ink); box-shadow: inset 0 0 0 1px var(--rl-orange); }
+
+/* ── Keycaps ── */
+$S @@kbd.key { font-family: var(--rl-f-ui); font-weight: 700; font-size: 9px; letter-spacing: .04em; }
+$S [class~="PbX5Va_tooltip"] @@kbd.key, $S [class~="PbX5Va_joined"] {
+  border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px currentColor; opacity: .85;
+}
+$S [class~="PbX5Va_joined"] @@kbd.key { box-shadow: none; }
+
+/* ── Menu ── glass case; rows wipe ink on hover; opens from the anchor, rows deal in. */
+/* The frost lives on the surface itself: DSH puts it on a child layer, and the surface's own
+   clip-path animation would make the surface a backdrop root and cut the child off from the page. */
+$S @@menu.surface, $S [class~="i9XceG_submenu"] {
+  border-radius: 0; padding: 4px; min-width: 184px;
+  background: var(--rl-glass-fill); backdrop-filter: var(--rl-glass-blur);
+  box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
+  animation: rl-drop-in .2s var(--rl-snap) backwards;
+}
+$S @@menu.surface[class~="i9XceG_sideTop"] { animation-name: rl-rise-in; }
+/* DSH marks the closing phase (data-menu-phase="dismiss", --dsh-menu-dismiss long) before removing the
+   menu: fold the case up with its rows instead of leaving the glass behind. */
+$S @@menu.surface[data-menu-phase="dismiss"] { animation: rl-fold-up var(--dsh-menu-dismiss, 80ms) var(--rl-snap) both; }
+@keyframes rl-fold-up { to { clip-path: inset(0 0 100% 0); opacity: .4; } }
+$S [class~="i9XceG_submenu"] { animation-name: rl-wipe-in; }
+$S @@menu.material { border-radius: 0; background: none; backdrop-filter: none; }
+$S @@menu.material::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; background-image: var(--rl-grain);
+  opacity: .075; mix-blend-mode: multiply;
+}
+$D @@menu.material::after { mix-blend-mode: screen; opacity: .05; }
+$S @@menu.backing { border-radius: 0; }
+$S @@menu.item {
+  position: relative; isolation: isolate; gap: 8px; min-height: 30px; padding: 0 9px; border-radius: 0;
+  font-size: 12.5px; color: var(--rl-ink); transition: color .16s var(--rl-ease);
+  animation: rl-deal-in .2s var(--rl-ease) backwards;
+}
+$S [class~="i9XceG_itemWrap"]:nth-child(2) > @@menu.item { animation-delay: 82ms; }
+$S [class~="i9XceG_itemWrap"]:nth-child(3) > @@menu.item { animation-delay: 104ms; }
+$S [class~="i9XceG_itemWrap"]:nth-child(4) > @@menu.item { animation-delay: 126ms; }
+$S [class~="i9XceG_itemWrap"]:nth-child(5) > @@menu.item { animation-delay: 148ms; }
+$S [class~="i9XceG_itemWrap"]:nth-child(n+6) > @@menu.item { animation-delay: 170ms; }
+$S @@menu.item::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform .16s var(--rl-ease);
+}
+$S @@menu.item:hover:not(:disabled), $S @@menu.item:focus-visible:not(:disabled) { background: transparent; color: var(--rl-paper-2); }
+$S @@menu.item:hover:not(:disabled)::before, $S @@menu.item:focus-visible:not(:disabled)::before { transform: scaleX(1); }
+$S @@menu.item:hover @@menu.itemIcon, $S @@menu.item:focus-visible @@menu.itemIcon { color: inherit; }
+$S @@menu.item:hover [class~="i9XceG_shortcutKeys"] { color: var(--rl-ink-4); }
+$S @@menu.selectedFill { background: transparent; }
+$S @@menu.selectedFill::after, $S @@menu.selected::after {
+  content: ''; order: -1; width: 6px; height: 6px; flex: none; background: var(--rl-lime); margin-right: -2px;
+}
+$S @@menu.check { color: inherit; }
+$S @@menu.danger, $S @@menu.danger @@menu.itemIcon { color: var(--rl-ink); }
+$S @@menu.danger::after { content: ''; order: -1; width: 6px; height: 6px; flex: none; background: var(--rl-orange); margin-right: -2px; }
+$S @@menu.danger:hover:not(:disabled) { background: transparent; }
+$S @@menu.separator { height: 1px; margin: 4px 8px; background: linear-gradient(90deg, var(--rl-ink-3) 0 3px, transparent 3px) 0 0 / 6px 1px repeat-x; }
+$S @@menu.label, $S @@menu.groupHeading {
+  display: flex; align-items: center; gap: 6px; padding: 9px 9px 4px; border-radius: 0;
+  font-size: 11px; font-weight: 700; color: var(--rl-ink-3);
+}
+$S @@menu.label::before, $S @@menu.groupHeading::before { content: ''; width: 10px; height: 2px; flex: none; background: var(--rl-ink); }
+$S [class~="i9XceG_footer"] { border-top: 1px solid var(--rl-ink); }
+
+/* ── Modal ── veil = grid + light frost; a glass case around a flat sheet; title on an ink band. */
+$S @@modal.mask::after { background: var(--rl-veil), var(--dsw-alias-bg-mask-1); }
+$S @@modal.dialog {
+  gap: 0; padding: 9px; border-radius: 0; overflow: visible;
+  background: var(--rl-glass-fill); backdrop-filter: var(--rl-glass-blur);
+  box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
+  animation: rl-dialog-in .46s var(--rl-ease-io) both;
+}
+@keyframes rl-dialog-in {
+  0% { opacity: 0; transform: perspective(1200px) translateY(26px) rotateX(10deg) rotateY(-12deg) scale(.94); filter: blur(1px) }
+  45% { opacity: 1; filter: none }
+  100% { opacity: 1; transform: none }
+}
+/* The sheet: everything inside the case sits on one flat white page. */
+$S @@modal.dialog > * { background: rgba(255, 255, 255, .93); }
+$D @@modal.dialog > * { background: rgba(31, 31, 30, .92); }
+$S @@modal.dialog > :first-child { padding-top: 12px; }
+$S @@modal.dialog > :last-child { padding-bottom: 16px; }
+$S @@modal.header {
+  margin: 0 16px; padding: 10px 8px 10px 12px; background: var(--rl-ink); color: var(--rl-paper-2);
+  animation: rl-wipe-in var(--rl-t) var(--rl-snap) .18s backwards;
+}
+$S @@modal.title { color: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; }
+$S @@modal.close { width: 24px; height: 24px; border-radius: 0; color: inherit; position: relative; isolation: isolate; }
+$S @@modal.close::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-paper-2);
+  transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear;
+}
+$S @@modal.close:hover { background: transparent; color: var(--rl-ink); }
+$S @@modal.close:hover::before { transform: none; opacity: 1; }
+$S @@modal.description { padding: 14px 16px 0; font-size: 13px; line-height: 1.75; color: var(--rl-ink-2); }
+$S @@modal.body { margin-top: 0; padding: 14px 16px 0; }
+$S @@modal.footer { padding: 18px 16px 0; }
+$S @@modal.description, $S @@modal.body, $S @@modal.footer { animation: rl-deal-in .24s var(--rl-ease) .26s backwards; }
+
+/* RiskConfirmation: the warning reads as the PV WARNING bracket box. */
+$S @@risk.warning {
+  margin: 0 0 12px;
+  position: relative; padding: 10px 12px 10px 14px; color: var(--rl-ink-2); font-size: 12.5px; line-height: 1.6;
+  box-shadow: inset 0 0 0 1px var(--rl-orange);
+}
+$S @@risk.warning::before { content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 5px; background: var(--rl-orange); }
+$S @@risk.box [class~="YND1Ca_warningIcon"] { color: var(--rl-orange); }
+$S @@risk.ack { align-items: center; gap: 9px; font-size: 12.5px; font-weight: 500; }
+
+/* ── Tooltip ── flat black tag with a leading bar; band-wipes in. */
+$S @@tooltip {
+  overflow: visible; height: auto; min-height: 22px; padding: 3px 8px; border-radius: 0;
+  background: var(--rl-ink); color: var(--rl-paper-2); font-size: 12px; line-height: 16px;
+  animation: rl-tip-in .16s var(--rl-snap) both;
+}
+@keyframes rl-tip-in { from { clip-path: inset(0 100% 0 -8px) } to { clip-path: inset(-4px -4px -4px -8px) } }
+$S @@tooltip::before { content: ''; position: absolute; left: -5px; top: 0; bottom: 0; width: 2px; background: var(--rl-ink); }
+
+/* ── Toast ── glass strip, black icon block (orange when warning), a hold bar that runs out. */
+$S @@toast {
+  top: 52px; gap: 10px; padding: 0 12px 0 0; min-height: 36px; border-radius: 0; color: var(--rl-ink);
+  background: var(--rl-glass-fill); backdrop-filter: var(--rl-glass-blur);
+  box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow); font-size: 12.5px; line-height: 1.4;
+}
+$S @@toast::after {
+  content: ''; position: absolute; left: 36px; right: 0; bottom: 0; height: 2px; background: var(--rl-ink);
+  transform-origin: 0 50%; animation: rl-hold var(--dsh-toast-hold, 3s) linear both .16s;
+}
+@keyframes rl-hold { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+$S @@toast.icon {
+  align-self: stretch; display: grid; place-items: center; width: 36px; min-height: 36px; flex: none;
+  background: var(--rl-orange); color: #0A0908;
+}
+$S @@toast.icon[class~="IeL-4W_success"] { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@toast.icon svg { width: 13px; height: 13px; }
+$S @@toast.action { color: var(--rl-ink); font-weight: 600; text-decoration: underline 1px; text-underline-offset: 3px; }
+
+/* ── HoverCard ── compact cards are hard-coded #2C2C2E in DSH; make them ink tags. */
+$S @@hovercard:not([class~="KGxpjW_preview"]):not([class~="KGxpjW_media"]) { border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@hovercard[class~="KGxpjW_preview"], $S @@hovercard[class~="KGxpjW_media"] {
+  border-radius: 0; box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
+}
+
+/* ── Headless dialogs with their own header (shortcuts St8tea, sign-in J8V0KW): the same ink title band ── */
+$S :is([class~="St8tea_header"], [class~="J8V0KW_header"]) {
+  position: relative; display: flex; align-items: center; gap: 10px; flex: none; margin: 0 16px; padding: 10px 8px 10px 12px;
+  background: var(--rl-ink); color: var(--rl-paper-2); animation: rl-wipe-in var(--rl-t) var(--rl-snap) .18s backwards;
+}
+$S :is([class~="St8tea_title"], [class~="J8V0KW_title"]) { color: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; }
+$S :is([class~="St8tea_close"], [class~="J8V0KW_close"]) { position: static; margin-left: auto; width: 24px; height: 24px; padding: 4px; border-radius: 0; color: inherit; }
+$S :is([class~="St8tea_close"], [class~="J8V0KW_close"]):hover { background: var(--rl-paper-2); color: var(--rl-ink); }
+/* Shortcut list: outlined search with an ink cap; rows with keycaps as outlined squares. */
+$S [class~="St8tea_searchField"] {
+  position: relative; border: 0; border-radius: 0; background: var(--rl-sheet); box-shadow: inset 0 0 0 1px var(--rl-ink); padding-left: 16px;
+}
+$S [class~="St8tea_searchField"]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--rl-ink); }
+$S [class~="St8tea_row"] { border-radius: 0; min-height: 34px; padding: 6px 8px; font-size: 12.5px; }
+$S [class~="St8tea_row"]:hover { background: rgba(10,9,8,.05) !important; }
+$S [class~="St8tea_keyBadge"] { height: 20px; padding: 0 6px; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); }
+$S [class~="St8tea_keyBadge"] @@kbd.keys { font: 700 9px/1 var(--rl-f-ui); letter-spacing: .04em; color: var(--rl-ink); }

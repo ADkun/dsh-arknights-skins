@@ -1,0 +1,448 @@
+/* Sidebar.
+   L0 world art under one frosted glass pane; projects are glass cards that lift under the pointer;
+   sessions are flat rows; the selected one is an ink band with its file number in lime.
+   Script half: features/sidebar.js (lift, counts, file numbers, rail and divider cursor). */
+/* Not inherited: the lift transitions on every card under the pointer, and an inherited value would restyle
+   every row inside each card on every frame. The card's own pseudo-elements take it explicitly. */
+@property --rl-lift { syntax: '<number>'; inherits: false; initial-value: 0 }
+
+$S {
+  --rl-w-helix: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2770%27%20height%3D%27260%27%20fill%3D%27none%27%20stroke%3D%27rgba(10%2C9%2C8%2C.07)%27%20stroke-width%3D%271.2%27%3E%3Cpath%20d%3D%27M35.0%200L37.9%204L40.8%208L43.6%2012L46.3%2016L48.9%2020L51.4%2024L53.8%2028L56.0%2032L57.9%2036L59.7%2040L61.2%2044L62.5%2048L63.5%2052L64.3%2056L64.8%2060L65.0%2064L64.9%2068L64.6%2072L63.9%2076L63.1%2080L61.9%2084L60.5%2088L58.8%2092L57.0%2096L54.9%20100L52.6%20104L50.2%20108L47.6%20112L45.0%20116L42.2%20120L39.3%20124L36.4%20128L33.6%20132L30.7%20136L27.8%20140L25.0%20144L22.4%20148L19.8%20152L17.4%20156L15.1%20160L13.0%20164L11.2%20168L9.5%20172L8.1%20176L6.9%20180L6.1%20184L5.4%20188L5.1%20192L5.0%20196L5.2%20200L5.7%20204L6.5%20208L7.5%20212L8.8%20216L10.3%20220L12.1%20224L14.0%20228L16.2%20232L18.6%20236L21.1%20240L23.7%20244L26.4%20248L29.2%20252L32.1%20256L35.0%20260%27%2F%3E%3Cpath%20d%3D%27M35.0%200L32.1%204L29.2%208L26.4%2012L23.7%2016L21.1%2020L18.6%2024L16.2%2028L14.0%2032L12.1%2036L10.3%2040L8.8%2044L7.5%2048L6.5%2052L5.7%2056L5.2%2060L5.0%2064L5.1%2068L5.4%2072L6.1%2076L6.9%2080L8.1%2084L9.5%2088L11.2%2092L13.0%2096L15.1%20100L17.4%20104L19.8%20108L22.4%20112L25.0%20116L27.8%20120L30.7%20124L33.6%20128L36.4%20132L39.3%20136L42.2%20140L45.0%20144L47.6%20148L50.2%20152L52.6%20156L54.9%20160L57.0%20164L58.8%20168L60.5%20172L61.9%20176L63.1%20180L63.9%20184L64.6%20188L64.9%20192L65.0%20196L64.8%20200L64.3%20204L63.5%20208L62.5%20212L61.2%20216L59.7%20220L57.9%20224L56.0%20228L53.8%20232L51.4%20236L48.9%20240L46.3%20244L43.6%20248L40.8%20252L37.9%20256L35.0%20260%27%2F%3E%3Cpath%20d%3D%27M56.2%2032.5L13.8%2032.5M56.2%2097.5L13.8%2097.5M13.8%20162.5L56.2%20162.5M13.8%20227.5L56.2%20227.5%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-inf: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%2760%200%20970%20600%27%20fill%3D%27none%27%20stroke%3D%27rgba(10%2C9%2C8%2C.10)%27%20stroke-width%3D%2730%27%3E%3Cpath%20transform%3D%27rotate(-10%20527%20297)%27%20d%3D%27M527.5%20297L656.3%20176A166%20166%200%201%201%20656.3%20418L398.7%20176A166%20166%200%201%200%20398.7%20418Z%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-circ: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27250%27%20height%3D%27250%27%20fill%3D%27none%27%20stroke%3D%27rgba(10%2C9%2C8%2C.07)%27%20stroke-width%3D%271.2%27%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%27125%27%20r%3D%27120%27%2F%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%27125%27%20r%3D%27102%27%20stroke-dasharray%3D%272%206%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-glow: rgba(255, 255, 255, .95);
+  --rl-w-glow-2: rgba(255, 255, 255, .42);
+  --rl-w-big: rgba(10, 9, 8, .13);
+  --rl-etch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 70 970 455' fill='none' stroke='%23fff' stroke-width='76' stroke-linejoin='round'%3E%3Cpath d='M527.5 297L656.3 176A166 166 0 1 1 656.3 418L398.7 176A166 166 0 1 0 398.7 418Z'/%3E%3C/svg%3E");
+}
+$D {
+  --rl-w-helix: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2770%27%20height%3D%27260%27%20fill%3D%27none%27%20stroke%3D%27rgba(255%2C255%2C255%2C.06)%27%20stroke-width%3D%271.2%27%3E%3Cpath%20d%3D%27M35.0%200L37.9%204L40.8%208L43.6%2012L46.3%2016L48.9%2020L51.4%2024L53.8%2028L56.0%2032L57.9%2036L59.7%2040L61.2%2044L62.5%2048L63.5%2052L64.3%2056L64.8%2060L65.0%2064L64.9%2068L64.6%2072L63.9%2076L63.1%2080L61.9%2084L60.5%2088L58.8%2092L57.0%2096L54.9%20100L52.6%20104L50.2%20108L47.6%20112L45.0%20116L42.2%20120L39.3%20124L36.4%20128L33.6%20132L30.7%20136L27.8%20140L25.0%20144L22.4%20148L19.8%20152L17.4%20156L15.1%20160L13.0%20164L11.2%20168L9.5%20172L8.1%20176L6.9%20180L6.1%20184L5.4%20188L5.1%20192L5.0%20196L5.2%20200L5.7%20204L6.5%20208L7.5%20212L8.8%20216L10.3%20220L12.1%20224L14.0%20228L16.2%20232L18.6%20236L21.1%20240L23.7%20244L26.4%20248L29.2%20252L32.1%20256L35.0%20260%27%2F%3E%3Cpath%20d%3D%27M35.0%200L32.1%204L29.2%208L26.4%2012L23.7%2016L21.1%2020L18.6%2024L16.2%2028L14.0%2032L12.1%2036L10.3%2040L8.8%2044L7.5%2048L6.5%2052L5.7%2056L5.2%2060L5.0%2064L5.1%2068L5.4%2072L6.1%2076L6.9%2080L8.1%2084L9.5%2088L11.2%2092L13.0%2096L15.1%20100L17.4%20104L19.8%20108L22.4%20112L25.0%20116L27.8%20120L30.7%20124L33.6%20128L36.4%20132L39.3%20136L42.2%20140L45.0%20144L47.6%20148L50.2%20152L52.6%20156L54.9%20160L57.0%20164L58.8%20168L60.5%20172L61.9%20176L63.1%20180L63.9%20184L64.6%20188L64.9%20192L65.0%20196L64.8%20200L64.3%20204L63.5%20208L62.5%20212L61.2%20216L59.7%20220L57.9%20224L56.0%20228L53.8%20232L51.4%20236L48.9%20240L46.3%20244L43.6%20248L40.8%20252L37.9%20256L35.0%20260%27%2F%3E%3Cpath%20d%3D%27M56.2%2032.5L13.8%2032.5M56.2%2097.5L13.8%2097.5M13.8%20162.5L56.2%20162.5M13.8%20227.5L56.2%20227.5%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-inf: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%2760%200%20970%20600%27%20fill%3D%27none%27%20stroke%3D%27rgba(255%2C255%2C255%2C.04)%27%20stroke-width%3D%2730%27%3E%3Cpath%20transform%3D%27rotate(-10%20527%20297)%27%20d%3D%27M527.5%20297L656.3%20176A166%20166%200%201%201%20656.3%20418L398.7%20176A166%20166%200%201%200%20398.7%20418Z%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-circ: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27250%27%20height%3D%27250%27%20fill%3D%27none%27%20stroke%3D%27rgba(255%2C255%2C255%2C.06)%27%20stroke-width%3D%271.2%27%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%27125%27%20r%3D%27120%27%2F%3E%3Ccircle%20cx%3D%27125%27%20cy%3D%27125%27%20r%3D%27102%27%20stroke-dasharray%3D%272%206%27%2F%3E%3C%2Fsvg%3E");
+  --rl-w-glow: rgba(255, 255, 255, .10);
+  --rl-w-glow-2: rgba(255, 255, 255, .11);
+  --rl-w-big: rgba(255, 255, 255, .08);
+  --rl-etch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 70 970 455' fill='none' stroke='rgba(255,255,255,.18)' stroke-width='76' stroke-linejoin='round'%3E%3Cpath d='M527.5 297L656.3 176A166 166 0 1 1 656.3 418L398.7 176A166 166 0 1 0 398.7 418Z'/%3E%3C/svg%3E");
+}
+
+/* ═══ L0 world: drawn in the sidebar column, behind the glass ═══ */
+$S @@shell.sidebarCol { position: relative; isolation: isolate; z-index: 2; }
+$S @@shell.sidebarCol::before, $S @@shell.sidebarCol::after {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; transition: opacity var(--rl-t-slow) linear;
+}
+$S @@shell.sidebarCol::before {
+  inset: 0;
+  background:
+    radial-gradient(closest-side, var(--rl-w-glow), transparent) 40px 120px / 320px 260px no-repeat,
+    radial-gradient(closest-side, var(--rl-w-glow), transparent) 150px 420px / 260px 200px no-repeat,
+    radial-gradient(closest-side, var(--rl-w-glow-2), transparent) -140px calc(100% + 120px) / 520px 420px no-repeat,
+    var(--rl-w-inf) -126px calc(50% + 120px) / 388px 240px no-repeat,
+    var(--rl-w-circ) -55px 82% / 250px 250px no-repeat,
+    var(--rl-w-helix) 171px -30px / 70px 260px repeat-y;
+}
+/* The big vertical RHINE LAB. word (PV 00:02). */
+$S @@shell.sidebarCol::after {
+  content: 'RHINE\2003LAB.'; left: 258px; top: 226px; transform-origin: 0 0; rotate: 90deg;
+  font: 800 150px/.8 var(--rl-f-ui); letter-spacing: .02em; color: var(--rl-w-big); white-space: nowrap;
+}
+/* data-rl-collapsed: written by features/sidebar.js (a :has() here would watch the whole sidebar). */
+$S @@shell.sidebarCol[data-rl-collapsed]::before, $S @@shell.sidebarCol[data-rl-collapsed]::after { opacity: 0; }
+
+/* ═══ Pane: one frosted glass sheet (L2); everything on it is flat (L1) ═══ */
+/* The frost sits on a pseudo-element, not on the pane itself: a backdrop-filter on the pane would make
+   it the containing block for DSH's position:fixed caption buttons (Windows strip). */
+$S @@sidebar.root {
+  position: relative; z-index: 1; padding: 0; background: transparent;
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.95), inset -10px 0 14px -12px rgba(255,255,255,.95), 18px 0 40px -24px rgba(28,28,28,.30);
+  --dsh-sidebar-inline-padding: 0px;
+}
+$D @@sidebar.root { box-shadow: inset -1px 0 0 rgba(255,255,255,.10), 18px 0 40px -20px rgba(0,0,0,.5); }
+$S @@sidebar.root::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--rl-grain-soft), linear-gradient(180deg, rgba(255,255,255,.60), rgba(255,255,255,.50) 45%, rgba(255,255,255,.56));
+  backdrop-filter: var(--rl-glass-blur);
+}
+$D @@sidebar.root::before { background: var(--rl-grain-soft), linear-gradient(180deg, rgba(30,30,29,.86), rgba(27,27,26,.84)); }
+$S @@sidebar.root::after {
+  content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 6px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.7) 60%, rgba(255,255,255,.55));
+}
+$D @@sidebar.root::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.07)); }
+
+/* ── Brand row: the lockup (sidebar.brand.name slot); the fish mark slot is emptied. ── */
+$S @@sidebar.logoRow { height: 72px; margin: 0; padding: 20px 14px 0 20px; align-items: flex-start; }
+$S :is(@@sidebar.brand, @@sidebar.brandIdentity, @@sidebar.brandName) { height: auto; align-items: flex-start; }
+$S @@sidebar.brandMark { display: none; }
+
+/* Icon buttons on the pane: 24px squares, ink fill on hover. */
+$S :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton) {
+  position: relative; isolation: isolate; width: 24px; height: 24px; border-radius: 0; color: var(--rl-ink-2); background: transparent;
+}
+$S :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear;
+}
+$S :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton):is(:hover, [aria-expanded="true"]) { color: var(--rl-paper-2); background: transparent; }
+$S :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton):is(:hover, [aria-expanded="true"])::before { transform: none; opacity: 1; }
+$S :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton) svg { width: 14px; height: 14px; }
+
+/* ── New session: the PV "■ [ SEARCHING ]" tag at full width; the ink cap wipes across on hover. ── */
+$S @@sidebar.newSession {
+  position: relative; isolation: isolate; overflow: hidden; height: 34px; margin: 4px 14px 14px 20px; padding: 0 10px 0 40px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink);
+  font-weight: 600; font-size: 13px; color: var(--rl-ink); container-type: inline-size;
+}
+/* A narrowed sidebar drops the EN micro label first, then the shortcut, rather than clipping them. */
+@container (max-width: 240px) { $S @@sidebar.newSessionLabel::after { display: none; } }
+@container (max-width: 176px) { $S @@sidebar.newSessionShortcut { display: none; } }
+$S @@sidebar.newSession::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  clip-path: inset(0 calc(100% - 30px) 0 0); transition: clip-path var(--rl-t) var(--rl-ease);
+}
+$S @@sidebar.newSession:hover { background: transparent; }
+$S @@sidebar.newSession:hover::before { clip-path: inset(0); }
+$S @@sidebar.newSessionMask { mask-image: none !important; overflow: visible; }
+$S @@sidebar.newSessionContent { width: auto; justify-content: flex-start; gap: 10px; }
+/* The cap carries a plain plus (the native new-chat glyph is hidden); it turns a quarter on hover. */
+$S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.newSessionContent > svg { display: none; }
+$S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.newSession::after {
+  content: ''; position: absolute; left: 9px; top: 11px; width: 12px; height: 12px;
+  background: linear-gradient(var(--rl-paper-2), var(--rl-paper-2)) center / 12px 2px no-repeat,
+    linear-gradient(var(--rl-paper-2), var(--rl-paper-2)) center / 2px 12px no-repeat;
+  transition: rotate var(--rl-t) var(--rl-ease);
+}
+$S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.newSession:hover::after { rotate: 90deg; }
+$S @@sidebar.newSessionLabel { font-weight: 600; transition: color var(--rl-t) var(--rl-ease); }
+$S @@sidebar.newSessionLabel::after {
+  content: 'NEW SESSION'; margin-left: 10px;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); transition: color var(--rl-t) var(--rl-ease);
+}
+$S @@sidebar.newSessionShortcut { opacity: 1 !important; margin-left: auto; }
+$S @@sidebar.newSessionShortcut @@kbd.keys { gap: 4px; font: 600 9px/1 var(--rl-f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--rl-ink-3); transition: color var(--rl-t) var(--rl-ease); }
+$S @@sidebar.newSessionShortcut [class~="PbX5Va_separator"] { display: none; }
+$S @@sidebar.newSession:hover :is(@@sidebar.newSessionLabel, @@kbd.keys) { color: var(--rl-paper-2); }
+$S @@sidebar.newSession:hover @@sidebar.newSessionLabel::after { color: var(--rl-paper-2); }
+$S @@sidebar.newSession:active { transform: translateY(1px); }
+
+/* ── Nav: PV left index — dash, label, EN micro that becomes a black tag; current = its own icon in ink. ── */
+$S @@sidebar.panelList { gap: 1px; margin: 0 0 0; padding: 0 14px 0 20px; }
+$S @@sidebar.panelRow {
+  min-height: 30px; height: 30px; margin: 0; padding: 0; gap: 10px; border-radius: 0; background: transparent !important;
+  font-size: 13px; font-weight: 500; color: var(--rl-ink);
+}
+$S @@sidebar.panelGlyph { width: 10px; height: 2px; flex: none; background: var(--rl-ink); transition: width var(--rl-t) var(--rl-ease); overflow: hidden; }
+$S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.panelRow:not([aria-current="page"]) @@sidebar.panelGlyph > [data-slot-factory="sidebar.panel.icon"] > * { display: none; }
+$S [class~="wtg9ga_panelEntry"] { border-radius: 0; }
+$S [class~="wtg9ga_panelEntryActive"] { background: transparent; }
+$S [class~="wtg9ga_panelTrailing"]:not(:has([data-slot-factory] > *)) { display: none; }
+$S @@sidebar.panelRow:hover @@sidebar.panelGlyph { width: 18px; }
+/* Current page: the dash gives way to DSH's own icon at full size (16px in the 18px the hover dash takes). */
+$S @@sidebar.panelRow[aria-current="page"] @@sidebar.panelGlyph {
+  width: 16px; height: 16px; margin-right: 2px; background: none; color: var(--rl-ink); display: grid; place-items: center;
+}
+$S @@sidebar.panelRow[aria-current="page"] @@sidebar.panelTitle { font-weight: 700; }
+/* EN micro labels (fixed set; matched by aria-label). The band wipes in on hover / current. */
+$S @@sidebar.panelRow::after {
+  margin-left: auto; padding: 0 2px; font: 700 10px/15px var(--rl-f-ui); letter-spacing: .07em; color: var(--rl-ink-3);
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--rl-t) var(--rl-ease), color var(--rl-t) var(--rl-ease);
+}
+$S @@sidebar.panelRow[aria-label="插件"]::after, $S @@sidebar.panelRow[aria-label="Plugins"]::after { content: 'PLUGINS'; }
+$S @@sidebar.panelRow[aria-label="自动化任务"]::after, $S @@sidebar.panelRow[aria-label="Automations"]::after { content: 'AUTOMATION'; }
+$S @@sidebar.panelRow[aria-label="更多"]::after, $S @@sidebar.panelRow[aria-label="More"]::after { content: 'MORE'; }
+$S @@sidebar.panelRow:is(:hover, [aria-current="page"], [aria-expanded="true"])::after { background-size: 100% 100%; color: var(--rl-paper-2); }
+
+/* ── Section head: ▬ 工作区 WORKSPACE 13 + icons. ── */
+$S @@sidebar.regionArea { padding: 0; margin: 0; }
+$S @@workspace.root { padding: 0; }
+$S @@workspace.header { height: auto; gap: 2px; padding: 22px 14px 8px 20px; color: var(--rl-ink); }
+/* DSH pulls the folded header 4px past the pane's edge with a 1px end padding: keep its buttons 14px in,
+   the add-workspace button flush with the new-session button above (mirrors DSH's selector, one step up). */
+$S @@workspace.root:not(@@workspace.rail) @@workspace.header:not(:has(@@workspace.searchExpanded)) { margin-right: 0; padding-right: 14px; }
+$S @@workspace.header::before { content: ''; width: 14px; height: 3px; flex: none; margin-right: 6px; background: var(--rl-ink); }
+$S @@workspace.label { margin-right: auto; max-width: none; overflow: visible; font-size: 12px; font-weight: 700; line-height: 20px; color: var(--rl-ink); }
+$S @@workspace.label::after {
+  content: 'WORKSPACE\2002' attr(data-rl-count); margin-left: 8px;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); white-space: pre;
+}
+/* While searching, the field takes the whole head (label and dash give way). */
+$S @@workspace.header:has(@@workspace.searchExpanded)::before { display: none; }
+$S @@workspace.label[class~="GAkraW_sectionLabelHidden"] { max-width: 0; margin: 0; overflow: hidden; }
+$S @@workspace.searchSlot:has(@@workspace.searchExpanded) { flex: 1; max-width: none; padding-left: 0; }
+$S @@workspace.searchExpanded { width: 100%; }
+/* Search field: an outlined box with an ink cap, like the PV "■ [ SEARCHING ]" tag. */
+$S @@workspace.searchExpanded {
+  position: relative; height: 26px; border: 0; border-radius: 0; background: var(--rl-paper); padding-left: 18px;
+  box-shadow: inset 0 0 0 1px var(--rl-ink); animation: rl-wipe-in var(--rl-t) var(--rl-snap) both;
+}
+$D @@workspace.searchExpanded { background: var(--rl-paper-2); }
+$S @@workspace.searchExpanded::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 13px; background: var(--rl-ink); }
+$S @@workspace.searchExpanded @@workspace.searchButton::before { display: none; }
+$S @@workspace.searchExpanded @@workspace.searchButton { color: var(--rl-ink-3); }
+$S @@workspace.searchInput { font-size: 12px; font-weight: 500; color: var(--rl-ink); }
+$S @@workspace.searchInput::placeholder { font: 700 9px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3); }
+$S mark { background: var(--rl-lime); color: #0A0908; }
+
+/* ═══ Tree: projects are frosted cards (PV card deck), sessions are flat rows inside ═══ */
+$S @@workspace.list { padding: 12px 16px 24px 14px; scrollbar-width: none; }
+$S @@workspace.list::-webkit-scrollbar { display: none; }
+$S @@workspace.fade { display: none; }
+$S @@workspace.list { counter-reset: rl-proj; }
+$S @@workspace.group {
+  position: relative; margin: 0 0 9px !important; counter-increment: rl-proj;
+  background: linear-gradient(180deg,
+    rgba(255,255,255,calc(.56 + var(--rl-lift) * .014)),
+    rgba(255,255,255,calc(.30 + var(--rl-lift) * .012)) 60%,
+    rgba(255,255,255,calc(.38 + var(--rl-lift) * .012)));
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,calc(.62 + var(--rl-lift) * .02)), inset 0 1px 0 #fff, inset 0 -6px 10px -8px rgba(255,255,255,.9),
+    0 0 0 .5px rgba(28,28,28,.10),
+    0 calc(1px + var(--rl-lift) * .6px) calc(2px + var(--rl-lift) * 1.6px) rgba(28,28,28,calc(.05 + var(--rl-lift) * .0048)),
+    0 calc(var(--rl-lift) * 1.1px) calc(var(--rl-lift) * 3px) calc(var(--rl-lift) * -1.5px) rgba(28,28,28,calc(var(--rl-lift) * .006));
+  transform: translateY(calc(var(--rl-lift) * -.34px));
+  transition: --rl-lift .32s var(--rl-ease);
+}
+/* Dark cards: a flat, faintly lighter fill with a hairline (2026-11-19). The white gradient over the grain read as
+   muddy grey; lifting now brightens the fill a little and deepens a soft shadow. */
+$D @@workspace.group {
+  /* An image, not a colour: the open state's rule swaps the image (dotted leader + fill) and must not stack on it. */
+  background: linear-gradient(rgba(255,255,255,calc(.035 + var(--rl-lift) * .0025)), rgba(255,255,255,calc(.035 + var(--rl-lift) * .0025)));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.06 + var(--rl-lift) * .004)),
+    0 calc(1px + var(--rl-lift) * .6px) calc(2px + var(--rl-lift) * 1.6px) rgba(0,0,0,calc(.22 + var(--rl-lift) * .01));
+}
+/* The bright top edge thickens as the card lifts. */
+$S @@workspace.group::before {
+  --rl-lift: inherit;
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(1.5px + var(--rl-lift) * .16px);
+  background: rgba(255,255,255,.9); pointer-events: none;
+}
+$D @@workspace.group::before { background: rgba(255,255,255,.10); }
+/* Screws at the head's right edge. */
+$S @@workspace.group::after {
+  content: ''; position: absolute; right: 3px; top: 3px; width: 3px; height: 30px; pointer-events: none; opacity: .7;
+  background:
+    radial-gradient(circle at 35% 35%, #fff, #b8b8b8 60%, #8c8c8c) 0 0 / 3px 3px no-repeat,
+    radial-gradient(circle at 35% 35%, #fff, #b8b8b8 60%, #8c8c8c) 0 100% / 3px 3px no-repeat;
+  border-radius: 0;
+}
+$D @@workspace.group::after { opacity: .3; }
+/* Dotted leader from the head down the open card's sessions (data-rl-open: features/sidebar.js). */
+$S @@workspace.group[data-rl-open] {
+  background-image:
+    repeating-linear-gradient(180deg, rgba(10,9,8,.5) 0 1.4px, transparent 1.4px 4px),
+    linear-gradient(180deg, rgba(255,255,255,calc(.56 + var(--rl-lift) * .014)), rgba(255,255,255,calc(.30 + var(--rl-lift) * .012)) 60%, rgba(255,255,255,calc(.38 + var(--rl-lift) * .012)));
+  background-size: 1px calc(100% - 62px), auto;
+  background-position: 12px 40px, 0 0;
+  background-repeat: no-repeat;
+  padding-bottom: 8px;
+}
+$D @@workspace.group[data-rl-open] {
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255,255,255,.32) 0 1.4px, transparent 1.4px 4px),
+    linear-gradient(rgba(255,255,255,calc(.035 + var(--rl-lift) * .0025)), rgba(255,255,255,calc(.035 + var(--rl-lift) * .0025)));
+}
+
+/* Project head */
+$S @@workspace.projectRow {
+  position: relative; height: 36px; gap: 9px; padding: 0 10px 0 9px !important; border-radius: 0; background: transparent !important; color: var(--rl-ink);
+}
+/* The folder slot becomes the PV lab tab: a white index tab with two rules and a block. */
+$S @@workspace.projectRow @@workspace.folder, $S @@workspace.projectRow:hover @@workspace.folder {
+  display: block !important; width: 7px; height: 20px; flex: none; background-color: #FDFDFD;
+  box-shadow: 0 0 0 .5px rgba(10,9,8,.22), 0 1px 1px rgba(28,28,28,.10);
+  background-image: linear-gradient(var(--rl-ink), var(--rl-ink)), linear-gradient(var(--rl-ink), var(--rl-ink)), linear-gradient(rgba(10,9,8,.45), rgba(10,9,8,.45));
+  background-size: 4px 1px, 3px 1px, 4px 6px; background-position: 1.5px 3px, 1.5px 5.5px, 1.5px 11px; background-repeat: no-repeat;
+}
+$D @@workspace.projectRow @@workspace.folder { background-color: #383836; }
+$S @@workspace.projectRow @@workspace.folder > *, $S @@workspace.projectRow @@workspace.chevron { display: none !important; }
+$S @@workspace.projectText { display: flex; flex-direction: row; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+$S @@workspace.projectText::before {
+  content: counter(rl-proj, decimal-leading-zero); min-width: 13px; flex: none;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); transition: color var(--rl-t-fast) linear;
+}
+$S @@workspace.projectRow @@workspace.title { font-size: 13px; font-weight: 500; line-height: 1.35; }
+$S @@workspace.projectRow[aria-expanded="true"] @@workspace.projectText::before { color: var(--rl-paper-2); background: var(--rl-ink); padding: 3px 4px; margin-left: -2px; }
+$S @@workspace.projectRow[aria-expanded="true"] @@workspace.title { font-weight: 700; }
+$S @@workspace.projectRow:hover @@workspace.projectText::before { color: var(--rl-ink); }
+$S @@workspace.projectRow[aria-expanded="true"]:hover @@workspace.projectText::before { color: var(--rl-paper-2); }
+/* The etched ∞ on the right of every head; it gives way to the row actions on hover. */
+$S @@workspace.projectRow::after {
+  content: ''; width: 24px; height: 12px; flex: none; margin-left: auto; opacity: .95;
+  background: var(--rl-etch) center / contain no-repeat; filter: drop-shadow(0 .6px 0 rgba(70,70,70,.30));
+  transition: opacity var(--rl-t-fast) linear;
+}
+$D @@workspace.projectRow::after { filter: none; }
+$S @@workspace.projectRow:is(:hover, [class~="wnFoaW_menuOpen"])::after { display: none; }
+/* DSH spaces 16px buttons with a 15px gap and -4px margins; ours are 20px squares, so drop the side margins
+   (they made the three hover buttons overlap) and keep a 2px gap. */
+$S @@workspace.rowActions { gap: 2px; }
+$S @@workspace.rowButton {
+  position: relative; isolation: isolate; width: 20px; height: 20px; margin: -2px 0; border-radius: 0; color: var(--rl-ink-2);
+}
+$S @@workspace.rowButton::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear;
+}
+$S @@workspace.rowButton:is(:hover, [aria-expanded="true"]) { color: var(--rl-paper-2); }
+$S @@workspace.rowButton:is(:hover, [aria-expanded="true"])::before { transform: none; opacity: 1; }
+$S @@workspace.rowButton svg { width: 12px; height: 12px; }
+
+/* Session rows: flat, a tick off the leader; hover = white wash + crop marks; selected = ink band. */
+$S @@workspace.sessionRow {
+  position: relative; isolation: isolate; height: 29px; margin: 0 6px 2px 24px !important; padding: 0 8px 0 10px !important;
+  gap: 8px; border-radius: 0; background: transparent !important; color: var(--rl-ink);
+  background-image: linear-gradient(var(--rl-ink), var(--rl-ink)) !important; background-repeat: no-repeat !important;
+  background-size: 0 100% !important; transition: transform var(--rl-t) var(--rl-ease), background-size var(--rl-t) var(--rl-ease), background-color var(--rl-t-fast) linear;
+}
+$S @@workspace.sessionRow::before { content: ''; position: absolute; left: -11px; top: 50%; width: 7px; height: 1px; background: rgba(10,9,8,.5); }
+$D @@workspace.sessionRow::before { background: rgba(255,255,255,.4); }
+$S @@workspace.sessionRow @@workspace.title { margin: 0; font-size: 12.5px; font-weight: 400; line-height: 1.35; transition: color var(--rl-t) var(--rl-ease); }
+$S @@workspace.sessionRow @@workspace.time, $S @@workspace.sessionRow::after {
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
+}
+$S @@workspace.sessionRow:hover { background-color: rgba(255,255,255,.62) !important; }
+$D @@workspace.sessionRow:hover { background-color: rgba(255,255,255,.06) !important; }
+$S @@workspace.sessionRow[aria-selected="true"] {
+  transform: translateX(3px); background-size: 100% 100% !important; background-color: transparent !important;
+}
+$S @@workspace.sessionRow[aria-selected="true"] @@workspace.title { color: var(--rl-paper-2); font-weight: 500; }
+$S @@workspace.sessionRow[aria-selected="true"] :is(@@workspace.time, @@workspace.pin) { display: none; }
+$S @@workspace.sessionRow[aria-selected="true"] @@workspace.rowButton { color: var(--rl-ink-5); }
+/* The selected row shows its file number (written by the script) where the time was. */
+$S @@workspace.sessionRow[aria-selected="true"][data-rl-fno]::after { content: attr(data-rl-fno); color: var(--rl-lime); flex: none; }
+$S @@workspace.sessionRow[aria-selected="true"]:is(:hover, [class~="wnFoaW_menuOpen"])::after { display: none; }
+$D @@workspace.sessionRow[aria-selected="true"][data-rl-fno]::after { color: #3C6B00; }
+/* Crop marks around the hovered row, drawn on its hover-card anchor. */
+$S @@hover.anchor:has(> @@workspace.sessionRow) { position: relative; display: block; }
+$S @@hover.anchor:has(> @@workspace.sessionRow):hover::after {
+  content: ''; position: absolute; inset: -4px 2px -2px 20px; pointer-events: none; --cs: 4px;
+  background:
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 100% / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 100% / var(--cs) var(--cs) no-repeat;
+  animation: rl-crop-in var(--rl-t) var(--rl-ease) both;
+}
+@keyframes rl-crop-in { from { opacity: 0; transform: scale(1.06) } }
+$S @@workspace.pin { color: var(--rl-ink-3); }
+$S @@workspace.overflow { padding-left: 34px; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); }
+
+/* Status dots are squares: running = lime blink, waiting = orange, unread = ink. */
+$S @@statedot::after { border-radius: 0; inset: 25%; }
+$S @@workspace.sessionRow @@statedot { width: 6px !important; height: 6px !important; margin-left: -2px; }
+$S @@workspace.sessionRow @@statedot::after { inset: 0; border-radius: 0; }
+$S @@statedot[data-state="done"] { color: var(--rl-ink); }
+$S @@statedot[data-state="warning"], $S @@statedot[data-state="error"] { color: var(--rl-orange); }
+$S @@statedot[data-state="idle"] { color: var(--rl-ink-4); }
+$S @@workspace.sessionRow[aria-selected="true"] @@statedot[data-state="done"] { color: var(--rl-paper-2); }
+$S @@workspace.sessionRow @@statedot.spinner { width: 6px !important; height: 6px !important; margin-left: -2px; background: var(--rl-lime); animation: rl-blink 1.1s steps(2, jump-none) infinite; }
+$S @@workspace.sessionRow @@statedot.spinner > * { display: none; }
+
+/* Search results: two-line rows on the pane. */
+$S @@workspace.searchResult { position: relative; border-radius: 0; margin: 0 2px 2px 6px; padding: 5px 8px 5px 12px; }
+$S @@workspace.searchResult::before { content: ''; position: absolute; left: 0; top: 13px; width: 6px; height: 1px; background: rgba(10,9,8,.5); }
+$S @@workspace.searchResult [class~="wnFoaW_searchResultMeta"] { font-size: 11px; color: var(--rl-ink-3); }
+$S @@workspace.searchResult:is(:hover, [aria-selected="true"]) { background: rgba(255,255,255,.62); }
+$S @@workspace.searchResult[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--rl-ink); }
+
+/* ── Session hover card: the PV name card — SESSION tag, ink title band, white body. ── */
+$S @@hovercard:has(@@hover.content) { width: 252px; padding: 0; background: transparent; color: var(--rl-ink); box-shadow: none; }
+$S @@hover.content { gap: 0; }
+$S @@hover.content::before {
+  content: 'SESSION' attr(data-rl-fno); align-self: flex-start; position: relative; margin-left: 5px;
+  height: 15px; padding: 0 6px; font: 700 8.5px/15px var(--rl-f-ui); letter-spacing: .1em; background: var(--rl-ink); color: var(--rl-paper-2);
+  box-shadow: -5px 0 0 -3px var(--rl-ink);
+}
+$S @@hover.title {
+  margin-top: -1px; padding: 9px 12px; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--rl-paper-2);
+  background: var(--rl-ink); animation: rl-wipe-in var(--rl-t) var(--rl-snap) 60ms backwards;
+}
+$S :is(@@hover.path, @@hover.time, @@hover.status) {
+  display: flex; align-items: baseline; gap: 12px; padding: 4px 12px; background: #FCFCFC; color: var(--rl-ink); font-size: 12px; line-height: 1.4;
+}
+$D :is(@@hover.path, @@hover.time, @@hover.status) { background: var(--rl-white); }
+$S :is(@@hover.path, @@hover.time, @@hover.status)::before { width: 34px; flex: none; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); }
+$S @@hover.path::before { content: 'PATH'; }
+$S @@hover.path { font-family: var(--rl-f-code); font-size: 11px; }
+$S @@hover.time::before { content: 'TIME'; }
+$S @@hover.status::before { content: 'STATE'; }
+$S @@hover.content > :nth-last-child(1 of :not([data-slot])) { padding-bottom: 10px; box-shadow: 0 10px 24px -8px rgba(28,28,28,.28); }
+$S @@hover.content > :nth-child(2 of :not([data-slot])) { padding-top: 10px; }
+
+/* ── Footer: an ink rule, then the account row. ── */
+$S @@sidebar.footer { position: relative; padding: 10px 14px 12px 20px; }
+$S @@sidebar.footer::before { content: ''; position: absolute; left: 20px; right: 14px; top: 0; height: 1px; background: var(--rl-ink); }
+$S @@settings.triggerRow { margin: 0; width: 100%; }
+$S @@account.trigger { border-radius: 0; padding: 4px 4px 4px 0; gap: 10px; background: transparent !important; }
+$S @@account.avatar { width: 28px; height: 28px; border-radius: 0; position: relative; overflow: visible; }
+$S @@account.avatar img { border-radius: 0; }
+$S @@account.avatar::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 7px; height: 7px; background: var(--rl-lime); box-shadow: 0 0 0 2px var(--rl-paper); }
+$S @@account.trigger:not([data-signed-out="true"]) @@account.label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; line-height: 1; }
+$S @@account.trigger:not([data-signed-out="true"]) @@account.label::after { content: '[ ADMIN ACCESS ]'; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); }
+$S @@account.trigger:hover @@account.label { text-decoration: underline 1px; text-underline-offset: 3px; }
+/* Connection indicator: PV status tag. */
+$S @@connection { height: 20px; padding: 0 7px; border: 0; border-radius: 0; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; }
+$S @@connection[class~="FJELTW_warning"] { background: transparent; color: var(--rl-orange-ink); box-shadow: inset 0 0 0 1px var(--rl-orange-ink); }
+$S @@connection[class~="FJELTW_success"] { background: var(--rl-lime); color: #0A0908; }
+
+/* ── Overlay drawn by the script: scroll rail at the left edge, the divider line and its lime cursor. ── */
+$S .rl-sbx { position: absolute; z-index: 25; pointer-events: none; }
+/* Moves and widenings are transforms (compositor): the cursor slides on every session switch, while DSH renders. */
+$S .rl-sbx-rail { position: absolute; left: 0; width: 3px; height: 0; background: var(--rl-ink); transform-origin: 0 0; transition: transform var(--rl-t-fast) var(--rl-ease); }
+$S .rl-sbx-rail.moving { transform: scaleX(1.667); }
+/* The ink divider is off (the glass's own rim and shadow mark the edge); the lime cursor stays on the edge
+   by itself, level with the current session. Delete the display:none line to bring the divider back. */
+$S .rl-sbx-line { display: none; }
+$S .rl-sbx-line { position: absolute; top: 0; bottom: 0; right: -1px; width: 1px; background: var(--rl-ink); }
+$S .rl-sbx-cursor {
+  position: absolute; right: -5px; top: 0; width: 9px; height: 9px; background: var(--rl-lime);
+  transition: translate .46s var(--rl-ease-io), background-color var(--rl-t) linear, box-shadow var(--rl-t) linear;
+}
+$S .rl-sbx-cursor.off { background: var(--rl-paper); box-shadow: inset 0 0 0 1.5px var(--rl-ink); }
+$S .rl-sbx-cursor::after { content: ''; position: absolute; left: 9px; top: 4px; height: 1px; width: 14px; background: var(--rl-ink); transform: scaleX(0); transform-origin: 0 0; transition: transform var(--rl-t) var(--rl-ease); }
+$S .rl-sbx-cursor.moving::after { transform: none; }
+$S .rl-sbx.off { display: none; } /* sidebar collapsed (features/sidebar.js) */
+
+/* ── Collapsed rail (web; on the Windows desktop the rail is replaced by two caption buttons) ──
+   The rail keeps DSH's own geometry; only the RHINE treatment of each control stays. */
+$S @@sidebar.collapsed @@sidebar.logoRow { height: 36px; padding: 0; margin: 18px 0 12px; justify-content: center; }
+$S @@sidebar.collapsed @@sidebar.newSession { width: 36px; height: 36px; margin: 0 auto 12px; padding: 0; justify-content: center; }
+$S @@sidebar.collapsed @@sidebar.newSession::before { clip-path: inset(0 100% 0 0); }
+$S @@sidebar.collapsed @@sidebar.newSession:hover::before { clip-path: inset(0); }
+$S @@sidebar.collapsed @@sidebar.newSessionContent > svg { position: static; color: var(--rl-ink); }
+$S @@sidebar.collapsed @@sidebar.newSession:hover @@sidebar.newSessionContent > svg { color: var(--rl-paper-2); }
+$S @@sidebar.collapsed @@sidebar.newSessionShortcut { display: none; }
+$S @@sidebar.collapsed @@sidebar.panelList { padding: 0; align-items: center; gap: 12px; }
+$S @@sidebar.collapsed @@sidebar.panelRow { width: 36px; height: 36px; justify-content: center; }
+$S @@sidebar.collapsed @@sidebar.panelRow::after { display: none; }
+$S @@sidebar.collapsed @@sidebar.panelGlyph { width: 16px; height: 16px; background: none; }
+$S @@sidebar.collapsed @@sidebar.panelRow[aria-current="page"] { box-shadow: inset 3px 0 0 var(--rl-ink); }
+$S @@sidebar.collapsed @@workspace.header { padding: 0; justify-content: center; }
+$S @@sidebar.collapsed @@workspace.header::before { display: none; }
+$S @@sidebar.collapsed :is(@@sidebar.iconButton, @@workspace.iconButton, @@workspace.searchButton) { width: 36px; height: 36px; }
+$S @@sidebar.collapsed @@sidebar.footer { padding: 6px 10px; }
+$S @@sidebar.collapsed @@sidebar.footer::before { left: 10px; right: 10px; }
+$S @@sidebar.collapsed @@sidebar.panelRow[aria-current="page"] @@sidebar.panelGlyph { width: 16px; height: 16px; margin: 0; background: none; }
+$S @@sidebar.collapsed :is(@@sidebar.newSessionMask, @@sidebar.newSessionContent) { width: 100%; justify-content: center; }
+
+/* ── Windows desktop: DSH paints a 40px caption strip above the frame with --dsw-specific-sidebar-fill
+   (paper here). The collapse toggle lives in the strip (fixed, left 12) and the app menu starts at 48;
+   the sidebar's own brand row sits under the strip. Emulate in a browser with
+   html[data-windows-titlebar] + --dsh-windows-titlebar-height: 40px. ── */
+$S @@shell.frame { --dsh-windows-content-radius: 0px; }
+/* Strip + sidebar = one chrome frame around the work area: the strip in the glass's tone (the sidebar fill
+   token, with the glass's grain) and the frame under the glass kept paper so the sidebar looks as before.
+   No rule between strip and work area: the change of tone is the edge. */
+html[data-windows-titlebar] $S @@shell.frame { background: var(--rl-paper); }
+html[data-windows-titlebar] $S @@shell.frame::before { background: var(--rl-grain-soft), var(--dsw-specific-sidebar-fill); }
+html[data-windows-titlebar] $S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.logoRow { height: 60px; margin: 0; padding: 12px 14px 0 20px; }
+html[data-windows-titlebar] $S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.brand { padding-left: 0; }
+html[data-windows-titlebar] $S @@sidebar.root:not(@@sidebar.collapsed) @@sidebar.newSession { margin: 4px 14px 14px 20px; }
+html[data-windows-titlebar] $S @@sidebar.toggle { position: fixed; left: 12px; top: 8px; z-index: 30; }
+/* Collapsed: two 28px outlined caption buttons in the strip (design .rls-caps). */
+html[data-windows-titlebar] $S @@sidebar.collapsed :is(@@sidebar.toggle, @@sidebar.newSession) {
+  width: 28px; height: 28px; top: 6px; margin: 0; padding: 0; box-shadow: inset 0 0 0 1px var(--rl-ink); color: var(--rl-ink);
+}
+html[data-windows-titlebar] $S @@sidebar.collapsed @@sidebar.newSession::before { clip-path: inset(0 100% 0 0); }
+html[data-windows-titlebar] $S @@sidebar.collapsed @@sidebar.newSession:hover::before { clip-path: inset(0); }

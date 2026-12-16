@@ -1,0 +1,43 @@
+/* DSH 0.3 additions. Preserve native focus, progress, warning and error states. */
+$S [class~="LOmM4q_inheritedHistoryCaption"],
+$S [class~="LOmM4q_retryDetailLabel"] { color: var(--rl-ink-3); font: 600 11px/1.6 var(--rl-f-body); }
+$S [class~="LOmM4q_inheritedHistoryLine"] { background: var(--rl-ink-4); }
+$S [class~="LOmM4q_retryRow"], $S [class~="hKdVjq_detailsInspect"] { border-radius: 0; }
+$S [class~="LOmM4q_retryDetails"] { border-left: 2px solid var(--rl-orange); padding-left: 10px; }
+$S [class~="Zf6DNq_remember"] { gap: 8px; color: var(--rl-ink-2); font-size: 12px; }
+$S [class~="_1k1NUG_itemName"] { font-weight: 600; }
+$S [class~="_1k1NUG_itemDesc"] { font-size: 12px; }
+$S [class~="jrmgQW_rowCard"], $S [class~="jrmgQW_addCard"],
+$S [class~="m2i3Fa_card"], $S [class~="olCj9W_recommendation"] {
+  border-radius: 0; border: 1px solid var(--rl-ink-5); background: var(--rl-sheet); color: var(--rl-ink);
+}
+$S [class~="jrmgQW_rowCardOpen"], $S [class~="m2i3Fa_cardOpen"] { border-color: var(--rl-ink); }
+$S [class~="olCj9W_recommendation"]:hover, $S [class~="m2i3Fa_card"]:hover { border-color: var(--rl-ink); box-shadow: inset 3px 0 var(--rl-lime); }
+$S [class~="olCj9W_recommendationTitle"], $S [class~="m2i3Fa_sectionTitle"] { font-weight: 700; }
+$S [class~="olCj9W_recommendationWhen"] { font-family: var(--rl-f-code); }
+$S [class~="V7pFBG_failure"], $S [class~="m2i3Fa_failure"] { border-radius: 0; border-inline-start: 4px solid var(--rl-orange); }
+$S [class~="V7pFBG_updateOutput"] { background: var(--rl-paper-0); color: var(--rl-ink); font: 12px/1.6 var(--rl-f-code); border-radius: 0; }
+$S [class~="V7pFBG_updateVersions"] { font-family: var(--rl-f-code); }
+
+@media (max-width: 767px) {
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.panel {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr);
+    background: var(--rl-sheet); padding: 0; column-gap: 0; overflow: hidden;
+  }
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.nav { grid-area: 2 / 1 / 3 / -1; padding: 0; width: auto; }
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.navTitle { grid-area: 1 / 1; padding: 16px; }
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.navList { flex-direction: row; overflow-x: auto; padding: 8px; }
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.navCell { flex: none; width: auto; }
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.panel::after,
+  html:not([data-windows-titlebar]):not([data-platform="darwin"]) $S @@settings.panel :is(.rl-xfoot, .rl-scard) { display: none; }
+  $S @@settings.header[data-rl-fno]::before, $S @@settings.navTitle::after { display: none; }
+  $S @@settings.navList::before, $S @@settings.navList::after, $S @@settings.navCell[data-rl-code]::after { display: none; }
+  $S @@settings.options { padding: 0 15px 24px; }
+  $S .rl-srule { left: 0; right: 0; }
+  $S @@settings.row { flex-wrap: wrap; }
+  $S @@settings.row > :first-child { max-width: 100%; }
+  $S [class~="_7qxJPq_row"] { flex-wrap: wrap; }
+  $S [class~="_7qxJPq_rowText"] { min-width: 120px; max-width: 100%; }
+  $S [class~="_7qxJPq_row"]::after, $S @@settings.row::after { display: none; }
+  $S @@settings.row > :not(:first-child), $S [class~="_7qxJPq_control"] { margin-left: auto; }
+}

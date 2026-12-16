@@ -1,0 +1,102 @@
+/* The skin's own settings section (rlk-*). Installed even while the skin is off, so every colour
+   falls back to DSH's own tokens; with the skin on it reads exactly like the RHINE OS rows (design 08). */
+.rlk-page {
+  container-type: inline-size;
+  --k-ink: var(--rl-ink, var(--dsw-alias-label-primary));
+  --k-ink2: var(--rl-ink-2, var(--dsw-alias-label-secondary));
+  --k-ink3: var(--rl-ink-3, var(--dsw-alias-label-tertiary));
+  --k-ink4: var(--rl-ink-4, var(--dsw-alias-label-caption));
+  --k-ink5: var(--rl-ink-5, var(--dsw-alias-border-l3));
+  --k-paper: var(--rl-paper-2, var(--dsw-alias-bg-layer-1));
+  --k-plate: var(--rl-paper-0, var(--dsw-alias-bg-module-platform));
+  --k-lime: var(--rl-lime, #A6DB24);
+  --k-ui: 'RL Montserrat', 'Noto Sans SC', sans-serif;
+  --k-snap: cubic-bezier(.7, 0, .2, 1);
+  --k-ease: cubic-bezier(.2, .7, .2, 1);
+  display: block; color: var(--k-ink);
+}
+.rlk-h { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.rlk-p { margin: 0 0 14px; font-size: 12px; color: var(--k-ink3); }
+
+/* Row: index, title + desc, dotted leader, control */
+.rlk-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 0; animation: rlk-row-in .32s var(--k-ease) backwards; animation-delay: calc(var(--i, 0) * 30ms + 80ms); }
+@keyframes rlk-row-in { from { transform: translateX(-10px); clip-path: inset(0 100% 0 0); opacity: .15 } to { transform: none; clip-path: inset(-12px -14px); opacity: 1 } }
+.rlk-row .ix { width: 16px; flex: none; align-self: flex-start; padding-top: 4px; font: 700 10px/1 var(--k-ui); letter-spacing: .1em; color: var(--k-ink3); font-variant-numeric: tabular-nums; transition: color .14s linear; }
+.rlk-row:hover .ix { color: var(--k-ink); }
+.rlk-row .txt { flex: 0 1 auto; min-width: 0; max-width: 58%; display: flex; flex-direction: column; gap: 3px; }
+.rlk-row .tt { font-size: 14px; font-weight: 500; line-height: 1.5; }
+.rlk-row .ds { font-size: 12px; line-height: 1.5; color: var(--k-ink3); }
+.rlk-row .lead { flex: 1; min-width: 16px; height: 3px; margin-top: -14px; opacity: .8; background: radial-gradient(circle, var(--k-ink4) .75px, transparent .9px) 0 50% / 5px 3px repeat-x; }
+.rlk-row .ctl { flex: none; display: flex; align-items: center; gap: 8px; }
+.rlk-row.block { flex-wrap: wrap; }
+.rlk-row.block .ctl { box-sizing: border-box; min-width: 0; flex-basis: 100%; flex-direction: column; align-items: stretch; padding: 12px 0 0 28px; }
+
+/* Switch: square; on = ink wipe + lime knob */
+.rlk-switch { position: relative; isolation: isolate; width: 50px; height: 22px; flex: none; padding: 0; border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--k-ink); cursor: pointer; }
+.rlk-switch::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--k-ink); clip-path: inset(0 100% 0 0); transition: clip-path .16s var(--k-snap); }
+.rlk-switch i { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; background: var(--k-ink); transition: transform .18s var(--k-snap), background-color 0s linear 80ms; }
+.rlk-switch::after { content: 'OFF'; position: absolute; right: 6px; top: 0; font: 700 9px/22px var(--k-ui); letter-spacing: .1em; color: var(--k-ink3); }
+.rlk-switch[aria-checked="true"]::before { clip-path: inset(0); }
+.rlk-switch[aria-checked="true"] i { transform: translateX(28px); background: var(--k-lime); }
+.rlk-switch[aria-checked="true"]::after { content: 'ON'; right: auto; left: 7px; color: var(--k-paper); }
+
+/* Segmented: outlined, a sliding ink block */
+.rlk-seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 26px; box-shadow: inset 0 0 0 1px var(--k-ink); }
+.rlk-seg > i { position: absolute; top: 0; bottom: 0; left: 0; z-index: -1; width: calc(100% / var(--n)); background: var(--k-ink); transform: translateX(calc(var(--i) * 100%)); transition: transform .22s var(--k-snap); }
+.rlk-seg > button { padding: 0 14px; border: 0; background: transparent; cursor: pointer; font-family: inherit; font-weight: 500; line-height: 1; font-size: 12.5px; white-space: nowrap; color: var(--k-ink); transition: color 0s linear 80ms; }
+.rlk-seg > button[aria-pressed="true"] { color: var(--k-paper); }
+
+/* Small outlined button (boot preview): ink wipe on hover */
+.rlk-btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border: 0; background: transparent; color: var(--k-ink); box-shadow: inset 0 0 0 1px var(--k-ink); font-family: inherit; font-weight: 500; line-height: 1; font-size: 12.5px; white-space: nowrap; cursor: pointer; transition: color 0s linear 60ms; }
+.rlk-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--k-ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s var(--k-snap); }
+.rlk-btn:hover { color: var(--k-paper); }
+.rlk-btn:hover::before { transform: scaleX(1); }
+.rlk-btn .en { font: 700 8px/1 var(--k-ui); letter-spacing: .1em; opacity: .65; }
+
+/* Available faction cards. */
+.rlk-facs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr)); gap: 10px; }
+.rlk-fac { box-sizing: border-box; position: relative; height: 96px; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 9px; border: 0; text-align: left; background: transparent; color: var(--k-ink); box-shadow: inset 0 0 0 1px var(--k-ink); font: inherit; }
+.rlk-fac .cn { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.rlk-fac .en { margin-top: 4px; font: 700 10px/1 var(--k-ui); letter-spacing: .1em; color: var(--k-ink3); }
+.rlk-fac svg { position: absolute; left: 9px; top: 12px; width: 46px; }
+.rlk-fac svg .loop { fill: none; stroke: currentColor; stroke-width: 76; }
+.rlk-fac.on { background: var(--k-ink); color: var(--k-paper); }
+.rlk-fac.on .en { color: var(--k-paper); }
+.rlk-fac.on::before { content: ''; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; background: var(--k-lime); }
+
+/* Self-check readout */
+.rlk-count { font: 600 10.5px/1 var(--k-ui); letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--k-ink2); }
+.rlk-count[data-bad="true"] { color: var(--rl-orange-ink, var(--dsw-alias-state-error-primary)); }
+.rlk-list { display: block; margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--k-ink3); word-break: break-word; white-space: pre-wrap; }
+.rlk-list.bad { color: var(--rl-orange-ink, var(--dsw-alias-state-error-primary)); }
+.rlk-more summary { cursor: pointer; font: 700 10px/1.8 var(--k-ui); letter-spacing: .1em; color: var(--k-ink3); }
+/* Colophon: wordmark + version over the credits note. */
+.rlk-colophon { margin-top: 22px; }
+.rlk-brand { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--k-ink); }
+.rlk-wm { display: block; color: var(--k-ink); }
+.rlk-wm svg { display: block; height: 30px; width: auto; }
+.rlk-ver { font: 700 10px/1 var(--k-ui); letter-spacing: .1em; color: var(--k-ink3); }
+.rlk-note { margin-top: 10px; padding: 10px 12px; background: var(--k-plate); font-size: 11.5px; line-height: 1.6; color: var(--k-ink3); }
+
+/* Larger hit targets without changing the silhouette of the small controls. */
+.rlk-seg > button, .rlk-btn { position: relative; font-variant-numeric: tabular-nums; }
+.rlk-seg > button::after, .rlk-btn::after { content: ''; position: absolute; inset: -7px 0; }
+.rlk-switch .hit { position: absolute; inset: -9px 0; }
+.rlk-page :is(button, summary):focus-visible { outline: 2px solid var(--k-ink); outline-offset: 4px; }
+.rlk-page :is(button, summary):active { scale: .96; }
+.rlk-page .ds, .rlk-note { text-wrap: pretty; }
+.rlk-more summary { min-height: 28px; line-height: 28px; }
+@container (max-width: 480px) {
+  .rlk-row { flex-wrap: wrap; gap: 8px; }
+  .rlk-row .txt { max-width: calc(100% - 24px); flex: 1 1 calc(100% - 24px); }
+  .rlk-row .lead { display: none; }
+  .rlk-row .ctl { margin-left: auto; padding-block: 6px; }
+  .rlk-row.block .ctl { padding-left: 24px; }
+  .rlk-wm { min-width: 0; }
+  .rlk-wm svg { max-width: 100%; }
+  .rlk-ver { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rlk-page *, .rlk-page *::before, .rlk-page *::after { animation: none !important; transition: none !important; }
+  .rlk-page :is(button, summary):active { scale: none; }
+}

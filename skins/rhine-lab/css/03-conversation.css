@@ -1,0 +1,420 @@
+/* Conversation column.
+   L0 = paper with the fixed ∞; the reading surface is flat (L1): ink lines with a purpose, no shadows.
+   Script half: features/conversation.js (∞ node + state loop, header data, tab EN, turn numbers). */
+
+/* ═══ Background ∞ (01): fixed in the column, behind the transcript ═══ */
+$S @@conv.root { isolation: isolate; }
+$S .rl-bg {
+  position: absolute; left: 50%; top: 47%; width: min(46%, 560px); translate: -50% -50%; z-index: 0;
+  color: var(--rl-sheet); pointer-events: none; transition: opacity var(--rl-t-slow) linear;
+}
+/* Dark: a step lighter than the sheet, so the mark reads on the charcoal paper (#151514). */
+$D .rl-bg { color: #262625; }
+$S .rl-bg svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* The loop: a canvas over the SVG box, drawn off the main thread (features/conversation.js). */
+$S .rl-bg-loop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+$S .rl-bg .sign { fill: currentColor; }
+$S .rl-bg .word { fill: currentColor; font: 800 38px var(--rl-f-ui); }
+/* Off on the home page and on empty views (features/conversation.js); not a conv.root :has(), which would restyle the transcript on every streamed token. */
+$S .rl-bg.off { opacity: 0; }
+/* Error: a short glitch on the mark (orange slices), then back. */
+$S .rl-bg.err { animation: rl-bg-glitch .62s steps(1) both; }
+@keyframes rl-bg-glitch {
+  0% { transform: translateX(-4px); color: var(--rl-orange); clip-path: inset(10% 0 60% 0) }
+  20% { transform: translateX(5px); clip-path: inset(55% 0 10% 0) }
+  40% { transform: translateX(-2px); color: var(--rl-sheet); clip-path: inset(30% 0 35% 0) }
+  60% { transform: none; color: var(--rl-orange); clip-path: none }
+  100% { transform: none; clip-path: none }
+}
+/* Everything in the column sits above the mark; the column's own fill is the paper underneath it. */
+$S @@conv.header, $S @@conv.scrollBody { position: relative; z-index: 1; }
+/* The header stays above the scroll body (and the width handles): its ⋯ menu drops down over the transcript,
+   and at equal z-index the later scroll body would paint over it. */
+$S @@conv.header { z-index: 3; }
+/* DSH's chat-width handles sit beside the column, after the scroll body: keep them above it (the scroll body
+   is lifted over the ∞ layer), and draw the grip as a 1px ink line that follows the pointer. */
+$S @@conv.widthHandle { z-index: 2; }
+$S @@conv.widthHandle[data-dragging] { z-index: 8; }
+$S @@conv.widthHandle::after {
+  width: 1px; border-radius: 0;
+  background: linear-gradient(to bottom, transparent calc(var(--dsh-width-handle-pointer-y, 50%) - 40px), var(--rl-ink) calc(var(--dsh-width-handle-pointer-y, 50%) - 14px), var(--rl-ink) calc(var(--dsh-width-handle-pointer-y, 50%) + 14px), transparent calc(var(--dsh-width-handle-pointer-y, 50%) + 40px));
+}
+$S @@conv.root[data-phase="active"] @@conv.composerSeat {
+  background: linear-gradient(180deg, transparent 0, var(--dsw-alias-bg-base) 36px);
+}
+
+/* ═══ Session header (03): file number line, the title, tools; tabs with EN micro labels ═══ */
+$S @@conv.header { padding: 14px 22px 0 28px; border-bottom: 1px solid var(--rl-ink); min-height: 0; }
+$S @@conv.titleRow {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto;
+  align-items: end; column-gap: 12px; min-height: 0;
+}
+$S @@conv.titleRow > @@conv.titleCluster { grid-area: 2 / 1 / 3 / 3; }
+$S @@conv.titleRow > @@conv.headerUtilities { grid-area: 2 / 3; margin-left: 0; }
+$S @@conv.titleRow > @@conv.headerCorner { grid-area: 2 / 4; margin-right: -8px; }
+/* Line 1: ■ FILE NUMBER: X-014 inside crop marks, then the project and the live state. */
+$S @@conv.titleRow[data-rl-fno]::before {
+  content: 'FILE NUMBER: ' attr(data-rl-fno); grid-area: 1 / 1; justify-self: start; align-self: center;
+  margin: 0 0 7px -2px; padding: 4px 9px 4px 15px; white-space: nowrap;
+  font: 700 9.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink);
+  --cs: 4px;
+  background:
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 4px 50% / 6px 6px no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 100% / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 100% / var(--cs) var(--cs) no-repeat;
+}
+$S @@conv.titleRow[data-rl-fno]::after {
+  content: attr(data-rl-proj); grid-area: 1 / 2 / 2 / 5; justify-self: start; align-self: center; margin-bottom: 7px;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); white-space: nowrap;
+}
+$S @@conv.titleRow[data-rl-state="run"]::after {
+  content: attr(data-rl-proj) '\2003\2003RUNNING'; color: var(--rl-ink); padding-right: 12px;
+  background: linear-gradient(var(--rl-lime), var(--rl-lime)) 100% 50% / 6px 6px no-repeat;
+  animation: rl-blink-bg 1.1s steps(2, jump-none) infinite;
+}
+$S @@conv.titleRow[data-rl-state="wait"]::after {
+  content: attr(data-rl-proj) '\2003\2003AWAITING'; color: var(--rl-orange-ink); padding-right: 12px;
+  background: linear-gradient(var(--rl-orange), var(--rl-orange)) 100% 50% / 6px 6px no-repeat;
+}
+@keyframes rl-blink-bg { 50% { background-size: 0 0 } }
+/* Line 2: the title. Ancestors (subagent lineage) stay small. */
+$S @@conv.titleCluster { gap: 12px; min-height: 30px; }
+$S @@conv.crumb { padding: 0; border-radius: 0; max-width: 220px; font-size: 12.5px; color: var(--rl-ink-3); }
+$S button@@conv.crumb:hover { background: transparent; color: var(--rl-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
+$S @@conv.crumbCurrent { max-width: none; font: 700 19px/26px var(--rl-f-body); color: var(--rl-ink); animation: rl-title-in .42s var(--rl-snap) both; }
+@keyframes rl-title-in { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 -4px 0 0) } }
+$S @@preset.label { font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .08em; color: var(--rl-ink-3); }
+$S @@subagent.trigger {
+  height: 24px; padding: 0 9px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink);
+  font-size: 12px; font-weight: 600; color: var(--rl-ink);
+}
+$S @@subagent.trigger:hover, $S @@subagent.trigger[aria-expanded="true"] { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@subagent.trigger svg { width: 12px; height: 12px; }
+/* Its lineage popover: the menus' glass case and drop-in; rows deal in and wipe ink on hover. */
+$S @@subagent.menu {
+  border-radius: 0; background: var(--rl-glass-fill); backdrop-filter: var(--rl-glass-blur);
+  box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow); animation: rl-drop-in .2s var(--rl-snap) backwards;
+}
+$S @@subagent.row { position: relative; isolation: isolate; border-radius: 0; animation: rl-deal-in .2s var(--rl-ease) 60ms backwards; transition: color var(--rl-t) var(--rl-ease); }
+$S @@subagent.row::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--rl-t) var(--rl-ease); }
+$S @@subagent.row:hover { background: transparent; color: var(--rl-paper-2); }
+$S @@subagent.row:hover::before { transform: none; }
+$S @@subagent.row:hover * { color: inherit; }
+/* Per-turn usage readout (turn tail): a micro readout, ink on hover. */
+$S @@usage.trigger {
+  height: 24px; padding: 0 7px; gap: 6px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--rl-ink-3);
+  font: 600 9.5px/1 var(--rl-f-ui); letter-spacing: .06em; font-variant-numeric: tabular-nums;
+}
+$S @@usage.trigger:hover, $S @@usage.trigger[aria-expanded="true"] { background: transparent; color: var(--rl-ink); box-shadow: inset 0 0 0 1px var(--rl-ink); }
+$S @@usage.trigger svg { width: 12px; height: 12px; }
+/* Session tools: four shared corner marks, room for the live activity count. */
+$S @@conv.titleRow {
+  --rl-tool-line: color-mix(in srgb, var(--rl-ink) 26%, transparent);
+}
+$S @@conv.titleRow > @@conv.headerUtilities { align-self: center; gap: 2px; margin: 0; }
+$S @@conv.titleRow > @@conv.headerCorner { align-self: center; margin: 0 -6px 0 0; }
+$S @@conv.titleRow > @@conv.headerUtilities + @@conv.headerCorner { margin-left: -10px; }
+$S @@conv.headerCorner::before { content: none; }
+$S @@conv.headerCorner:has(> [data-slot="conversation.session.header.corner"]:empty), $S @@conv.headerCorner:has([data-sidebar-right-expand]:disabled) { display: none; }
+$S @@openin.split { border-radius: 0; border: 0; box-shadow: none; background: transparent; }
+$S :is(@@openin.main, @@openin.chevron) { border-radius: 0; height: 26px; }
+$S :is(@@openin.main, @@openin.chevron):hover { background: var(--rl-ink); color: var(--rl-paper-2); }
+$S @@conv.titleRow @@conv.headerUtilities @@openin.chevron { box-shadow: inset 1px 0 var(--rl-tool-line); }
+$S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand) {
+  gap: 0; width: auto; min-width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0;
+  color: var(--rl-ink-2); background: transparent; box-shadow: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+$S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand)::before { content: none; }
+$S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand):not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--rl-ink); background: color-mix(in srgb, var(--rl-ink) 9%, transparent);
+}
+$S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand):is(:active, [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) {
+  color: var(--rl-paper-2); background: var(--rl-ink); box-shadow: inset 0 -2px var(--rl-lime);
+}
+$S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand):focus-visible {
+  outline: 2px solid var(--rl-ink) !important; outline-offset: -1px;
+}
+@media (pointer: coarse) {
+  $S @@conv.titleRow :is(@@conv.headerUtilities @@btn, @@rightbar.expand) { min-width: 40px; height: 40px; }
+}
+/* Match the small crop marks on the left-hand file number. */
+$S @@conv.titleRow {
+  --rl-tool-tick: linear-gradient(var(--rl-ink), var(--rl-ink));
+  --rl-tool-left: var(--rl-tool-tick) left top / 6px 1px no-repeat, var(--rl-tool-tick) left bottom / 6px 1px no-repeat,
+    var(--rl-tool-tick) left top / 1px 6px no-repeat, var(--rl-tool-tick) left bottom / 1px 6px no-repeat;
+  --rl-tool-right: var(--rl-tool-tick) right top / 6px 1px no-repeat, var(--rl-tool-tick) right bottom / 6px 1px no-repeat,
+    var(--rl-tool-tick) right top / 1px 6px no-repeat, var(--rl-tool-tick) right bottom / 1px 6px no-repeat;
+}
+$S @@conv.titleRow > @@conv.headerUtilities:has(button) { padding: 1px 5px; background: var(--rl-tool-left), var(--rl-tool-right); }
+$S @@conv.titleRow > @@conv.headerUtilities:has(button):has(+ @@conv.headerCorner button:not(:disabled)) {
+  padding-right: 0; background: var(--rl-tool-left);
+}
+$S @@conv.titleRow > @@conv.headerUtilities:has(button) + @@conv.headerCorner {
+  padding: 1px 5px 1px 0; background: var(--rl-tool-right);
+}
+/* Tabs: EN micro after the label; the current one gets a 3px ink bar with a lime tip. */
+$S @@conv.tabsRow { margin-top: 12px; padding-left: 0; gap: 16px 26px; }
+$S @@conv.tabs { gap: 26px; }
+$S @@conv.tab { padding: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--rl-ink-3); }
+$S @@conv.tab:hover { color: var(--rl-ink); }
+$S @@conv.tab [class~="an3WzG_tabLabel"] { max-width: none; overflow: visible; }
+$S @@conv.tab [class~="an3WzG_tabLabel"][data-rl-en]::after {
+  content: attr(data-rl-en); margin-left: 7px; font: 700 10px/1 var(--rl-f-ui); letter-spacing: .07em; color: var(--rl-ink-3);
+}
+$S @@conv.tabActive { color: var(--rl-ink); font-weight: 700; }
+$S @@conv.tabActive [class~="an3WzG_tabLabel"]::after { color: var(--rl-ink-2); }
+$S @@conv.tab::after { height: 3px; bottom: -1px; border-radius: 0; transform-origin: 0 50%; }
+$S @@conv.tabActive::after { background: var(--rl-ink); animation: rl-bar-in .3s var(--rl-ease-io) both; }
+$S @@conv.tabActive::before { content: ''; position: absolute; right: -8px; bottom: -1px; width: 5px; height: 5px; background: var(--rl-lime); }
+@keyframes rl-bar-in { from { transform: scaleX(0) } }
+$S @@conv.viewsMore { color: var(--rl-ink-3); }
+
+/* ═══ Transcript (04): user sheets with an INPUT tag; markdown with Swiss structure ═══ */
+$S @@chat.userBubble {
+  position: relative; margin-top: 14px; padding: 12px 16px 13px; border-radius: 0; background: var(--rl-sheet); color: var(--rl-ink);
+  overflow: visible;
+}
+/* Only a message just sent wipes in (features/motion.js marks it); remounts, history and session switches don't. */
+$S @@chat.userBubble[data-rl-enter] { animation: rl-user-in .38s var(--rl-ease) backwards; }
+@keyframes rl-user-in { from { clip-path: inset(-16px 0 0 100%); translate: 10px 0; } to { clip-path: inset(-16px 0 0 0); translate: 0 0; } }
+$S @@chat.userBubble::before {
+  content: 'INPUT · ' attr(data-rl-in); position: absolute; left: 0; bottom: 100%; height: 15px; padding: 0 6px;
+  font: 700 8.5px/15px var(--rl-f-ui); letter-spacing: .1em; background: var(--rl-ink); color: var(--rl-paper-2); white-space: nowrap;
+}
+$S @@chat.userBubble:not([data-rl-in])::before { content: 'INPUT'; }
+/* Turn tail: time and icon actions as ink squares. */
+$S @@chat.time { font: 600 9.5px/1 var(--rl-f-ui); letter-spacing: .06em; color: var(--rl-ink-3); font-variant-numeric: tabular-nums; }
+$S @@chat.action { position: relative; isolation: isolate; width: 26px; height: 26px; border-radius: 0; color: var(--rl-ink-3); }
+$S @@chat.action::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear;
+}
+$S @@chat.action:is(:hover, [aria-pressed="true"]) { background: transparent; color: var(--rl-paper-2); }
+$S @@chat.action:is(:hover, [aria-pressed="true"])::before { transform: none; opacity: 1; }
+$S @@chat.action svg { width: 14px; height: 14px; }
+
+/* Markdown */
+$S @@markdown { counter-reset: rl-h1; }
+$S @@markdown strong { font-weight: 600; }
+$S @@markdown h1 { counter-increment: rl-h1; font-weight: 900; }
+$S @@markdown h1::before {
+  content: 'SECTION ' counter(rl-h1, decimal-leading-zero); display: block; margin-bottom: 8px;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3);
+}
+$S @@markdown h2 { display: flex; align-items: center; gap: 10px; }
+$S @@markdown h2::before { content: ''; width: 8px; height: 8px; flex: none; background: var(--rl-ink); }
+$S @@markdown h3::before {
+  content: ''; display: inline-block; width: 12px; height: 2px; margin: 0 9px 3px 0; background: var(--rl-ink); vertical-align: middle;
+}
+$S @@markdown :where(ul, ol) { padding-left: 22px; }
+$S @@markdown ul { list-style: none; }
+$S @@markdown li { position: relative; }
+$S @@markdown ul > li::before { content: ''; position: absolute; left: -17px; top: .72em; width: 5px; height: 5px; background: var(--rl-ink); }
+$S @@markdown ul ul > li::before { left: -18px; top: .86em; width: 8px; height: 1.5px; background: var(--rl-ink-3); }
+$S @@markdown ul > li:has(> input[type="checkbox"])::before { display: none; }
+$S @@markdown ol { list-style: none; counter-reset: rl-li; }
+$S @@markdown ol > li { counter-increment: rl-li; }
+$S @@markdown ol > li::before {
+  content: counter(rl-li, decimal-leading-zero); position: absolute; left: -24px; top: .3em;
+  font: 700 10.5px/1.6 var(--rl-f-ui); color: var(--rl-ink-3); font-variant-numeric: tabular-nums;
+}
+$S @@markdown input[type="checkbox"] {
+  appearance: none; width: 12px; height: 12px; margin: 0 8px 0 -20px; vertical-align: -1px; border-radius: 0;
+  box-shadow: inset 0 0 0 1.5px var(--rl-ink);
+}
+$S @@markdown input[type="checkbox"]:checked { background: var(--rl-ink); }
+$S @@markdown :not(pre) > code { border: 0; border-radius: 0; padding: 2px 5px; background: var(--rl-paper-0); }
+$S @@markdown a, $S @@markdown.fileLink {
+  color: var(--rl-ink); font-weight: 500; text-decoration: underline 1px var(--rl-ink-4); text-underline-offset: 3px;
+  transition: text-decoration-color var(--rl-t-fast) linear;
+}
+$S @@markdown a:hover { text-decoration-color: var(--rl-ink); text-decoration-thickness: 2px; }
+$S @@markdown blockquote { border-left: 0; padding-left: 16px; box-shadow: inset 3px 0 0 var(--rl-ink); color: var(--rl-ink-2); }
+/* The PV rule: a 9px block, a 1px line, a 3px end point. */
+$S @@markdown hr {
+  position: relative; height: 9px; overflow: visible;
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / 9px 9px no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 3px / 3px 3px no-repeat;
+}
+/* Tables: an ink head, zebra body, an ink line to close. */
+$S @@markdown.tableScroll { border-radius: 0; }
+$S @@markdown.tableScroll th { background: var(--rl-ink); color: var(--rl-paper-2); border-bottom: 0; padding: 8px 14px; font-weight: 600; font-size: 12.5px; }
+$S @@markdown.tableScroll td { padding: 9px 14px; border-bottom: 0; }
+$S @@markdown.tableScroll tbody tr:nth-child(even) { background: rgba(10, 9, 8, .035); }
+$D @@markdown.tableScroll tbody tr:nth-child(even) { background: rgba(255, 255, 255, .035); }
+$S @@markdown.tableScroll tbody tr:last-child { box-shadow: inset 0 -1px 0 var(--rl-ink); }
+$S @@markdown.tableScroll tbody tr:hover { background: var(--rl-sheet); }
+/* Code block: a black file tile (PV C21) with its own syntax colours. */
+$S @@codeblock {
+  --dsl-code-block-border-radius: 0px; --dsl-code-block-background: #0E0E0D; --dsl-code-block-banner-background-color: #0E0E0D;
+  --shiki-foreground: #D6D4CF; --shiki-background: #0E0E0D;
+  --shiki-token-keyword: #FFFFFF; --shiki-token-string: #B9D86A; --shiki-token-string-expression: #B9D86A;
+  --shiki-token-comment: #999891; --shiki-token-constant: #F0A54E; --shiki-token-parameter: #F0A54E;
+  --shiki-token-function: #F2F0EC; --shiki-token-punctuation: #9D9B96; --shiki-token-link: #F2F0EC;
+  border-radius: 0; background: #0E0E0D; color: #D6D4CF;
+}
+$D @@codeblock { --dsl-code-block-background: #0F0F0E; --dsl-code-block-banner-background-color: #0F0F0E; background: #0F0F0E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+$S @@codeblock [class~="AhNOcG_bannerWrap"] { background: transparent; border-radius: 0; }
+$S @@codeblock [class~="AhNOcG_banner"] { border-bottom: 1px solid #262624; color: #CFCDC8; }
+$S @@codeblock [class~="AhNOcG_infostring"] {
+  flex: none; padding: 0 5px; box-shadow: inset 0 0 0 1px #D6D4CF; color: #F2F0EC;
+  font: 700 8.5px/15px var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase;
+}
+$S @@codeblock [class~="AhNOcG_copyButton"] { color: #CFCDC8; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; }
+$S @@codeblock [class~="AhNOcG_copyButton"]:hover { color: #FFFFFF; }
+$S @@codeblock pre { border-radius: 0 !important; font-size: 12px; line-height: 1.75; }
+/* Blocks without a language are not highlighted: DSH colours them with the primary label (ink here), which
+   would vanish on the black tile. */
+$S @@codeblock pre[class~="AhNOcG_plain"] { color: #D6D4CF; }
+
+/* ═══ Process (05): state point, verb code, title, summary ═══ */
+/* Group header: "已调用工具…" with the dotted leader down its members. */
+$S @@process.title { gap: 8px; color: var(--rl-ink-2); font-weight: 600; }
+$S @@process.title:hover { color: var(--rl-ink); }
+$S @@process.leading { width: 7px; height: 7px; margin: 0 4px 0 0; background: var(--rl-ink); }
+$S @@process.leading > * { display: none; }
+$S @@process.group > :has(> @@process.title[aria-expanded="true"]) + @@process.body {
+  position: relative; padding-left: 24px;
+  background: repeating-linear-gradient(180deg, var(--rl-ink-3) 0 1.4px, transparent 1.4px 4px) 3px 0 / 1px calc(100% - 18px) no-repeat;
+}
+/* Rows (DisclosureRow): the leading icon becomes a 7px state square; a verb code tag follows. */
+$S @@disclosure.row { gap: 8px; color: var(--rl-ink-2); }
+$S @@disclosure.row:hover { color: var(--rl-ink); }
+$S @@disclosure.leading { width: 7px; height: 7px; flex: none; margin: 0; background: var(--rl-ink); }
+$S @@disclosure.leading > * { display: none; }
+$S @@disclosure.title { color: var(--rl-ink); font-weight: 500; }
+$S @@disclosure.row:hover @@disclosure.title { text-decoration: underline 1px; text-underline-offset: 4px; }
+$S :is(@@tool.root, @@reasoning.root) @@disclosure.row::after { content: none; }
+$S :is(@@tool.root, @@reasoning.root) @@disclosure.leading::after {
+  position: absolute; left: 15px; top: 50%; translate: 0 -50%; padding: 0 4px;
+  font: 700 8.5px/15px var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); white-space: nowrap;
+}
+$S :is(@@tool.root, @@reasoning.root) @@disclosure.leading { position: relative; margin-right: 44px; overflow: visible; }
+$S @@tool.root[data-variant="bash"] @@disclosure.leading::after { content: 'EXEC'; }
+$S @@tool.root[data-variant="search"] @@disclosure.leading::after { content: 'FIND'; }
+$S @@tool.root[data-variant="read"] @@disclosure.leading::after { content: 'READ'; }
+$S @@tool.root[data-variant="write"] @@disclosure.leading::after { content: 'EDIT'; }
+$S @@tool.root[data-variant="others"] @@disclosure.leading::after, $S @@tool.root:not([data-variant]) @@disclosure.leading::after { content: 'TOOL'; }
+$S @@reasoning.root @@disclosure.leading::after { content: 'THINK'; }
+$S :is(@@tool.root, @@reasoning.root) @@disclosure.row:is(:hover, [aria-expanded="true"]) @@disclosure.leading::after { background: var(--rl-ink); color: var(--rl-paper-2); }
+/* States: ok = ink, running = lime blink, error = orange, idle = hollow. */
+$S :is(@@tool.root, @@reasoning.root)[data-state="running"] @@disclosure.leading { background: var(--rl-lime); animation: rl-blink 1.1s steps(2, jump-none) infinite; }
+$S @@tool.root[data-state="error"] @@disclosure.leading { background: var(--rl-orange); }
+$S @@tool.root:is([data-state="pending"], [data-state="idle"]) @@disclosure.leading { background: none; box-shadow: inset 0 0 0 1px var(--rl-ink-4); }
+$S @@tool.sep { width: 3px; height: 3px; border-radius: 0; background: var(--rl-ink-4); }
+$S @@tool.summary { color: var(--rl-ink-3); }
+$S @@tool.errorSummary { color: var(--rl-orange-ink); }
+$S @@tool.title { color: var(--rl-ink); }
+
+/* Turn footer: "已完成 · 用时" on a drawn ink line. */
+$S @@chat.turnFooter { position: relative; border-bottom: 0; color: var(--rl-ink-2); }
+$S @@chat.turnFooter::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rl-ink);
+  transform-origin: 0 50%; animation: rl-bar-in .5s var(--rl-ease) both;
+}
+$S @@chat.turnFooter::before { content: ''; width: 6px; height: 6px; margin-right: 8px; flex: none; background: var(--rl-ink); }
+$S @@chat.turnFooter:hover:not(:disabled) { color: var(--rl-ink); }
+$S @@chat.turnFooter [class~="hE4tRW_durationNumber"] { font: 600 10.5px/1 var(--rl-f-ui); letter-spacing: .04em; color: var(--rl-ink); }
+
+/* Running status: the whale gives way to a ring HUD; the shimmer becomes ink. */
+$S @@chat.runningDivider { background: linear-gradient(90deg, var(--rl-ink) 0 24px, transparent 24px); height: 1px; }
+$S @@chat.runningText { color: var(--rl-ink); }
+$S @@chat.runningIcon { width: 18px; height: 18px; }
+$S @@chat.runningIcon > * { display: none !important; }
+$S @@chat.runningIcon::before {
+  content: ''; display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  border: 1.5px solid var(--rl-ink-5); border-top-color: var(--rl-ink); animation: rl-spin 1.5s linear infinite;
+}
+$S @@chat.runningIcon::after { content: ''; position: absolute; width: 4px; height: 4px; margin: -10px 0 0 6px; background: var(--rl-lime); }
+@keyframes rl-spin { to { transform: rotate(360deg) } }
+$S @@shimmer { --dsw-alias-label-shimmer: var(--rl-ink-4); }
+
+/* Turn error: the PV WARNING bracket box. */
+$S @@chat.turnError {
+  position: relative; margin: 6px 0 10px; padding: 8px 16px; width: fit-content; min-width: 300px;
+  box-shadow: inset 0 0 0 1px var(--rl-orange); animation: rl-warn-in .42s var(--rl-snap) both;
+}
+$S @@chat.turnError::before, $S @@chat.turnError::after { content: ''; position: absolute; top: -1px; bottom: -1px; width: 5px; background: var(--rl-orange); }
+$S @@chat.turnError::before { left: -1px; }
+$S @@chat.turnError::after { right: -1px; }
+@keyframes rl-warn-in { from { clip-path: inset(0 50% 0 50%) } to { clip-path: inset(-20px) } }
+$S @@chat.turnError [class~="LOmM4q_turnErrorTitle"] { color: var(--rl-orange-ink); font-weight: 600; letter-spacing: .04em; }
+
+/* Turn navigator rail (right edge): short bars; the current one is long with a lime point. */
+/* Turn rail: DSH draws each mark as a ::before line on an absolutely placed 10px button; style that line
+   (square, ink-4), and make the current turn the same line in ink, longer. */
+$S @@chat.turnMark { border-radius: 0; }
+$S @@chat.turnMark::before { border-radius: 0; background: var(--rl-ink-4); }
+$S @@chat.turnMark:hover::before { background: var(--rl-ink-2); }
+$S @@chat.turnMarkActive::before { width: 28px; background: var(--rl-ink); }
+$S @@chat.toBottom { border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2); box-shadow: none; }
+
+/* ═══ Composer-seat takeovers: the same file box as the composer (ink frame, 4px bar) ═══ */
+$S :is(@@approval.card, @@question.card, @@plan.card) {
+  position: relative; border: 0; border-radius: 0; background: var(--rl-sheet);
+  box-shadow: inset 0 0 0 1px var(--rl-ink); animation: rl-seat-in .36s var(--rl-ease) both;
+}
+$S :is(@@approval.card, @@question.card, @@plan.card)::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 2; background: var(--rl-ink); }
+@keyframes rl-seat-in { from { transform: translateY(14px); clip-path: inset(100% 0 0 0) } to { transform: none; clip-path: inset(-30px) } }
+/* The strip: ACCESS PERMISSION REQUIRED · 等待授权, with a blinking orange point. */
+$S :is(@@approval.strip, @@plan.strip) {
+  height: 36px; padding: 0 14px 0 18px; background: transparent; box-shadow: inset 0 -1px 0 var(--rl-ink);
+  font: 500 12px/1 var(--rl-f-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--rl-ink);
+}
+$S :is(@@approval.strip, @@plan.strip) @@statedot { width: 7px !important; height: 7px !important; color: var(--rl-orange); animation: rl-blink 1.1s steps(2, jump-none) infinite; }
+$S @@approval.strip::after { content: '等待授权'; margin-left: 10px; font: 500 12px/1 var(--rl-f-cn); letter-spacing: 0; text-transform: none; color: var(--rl-ink-3); }
+$S @@approval.body { padding: 14px 16px 4px 18px; }
+$S @@approval.headline { font-size: 15px; font-weight: 600; }
+$S @@approval.command {
+  margin-top: 8px; padding: 10px 14px 12px 20px; position: relative; background: #0A0908; color: #FFFFFF;
+  font-size: 11.5px; line-height: 1.7;
+}
+$S @@approval.command::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #F2F0EC; }
+$D @@approval.command { background: #0F0F0E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+$S @@approval.actions { padding: 10px 16px 14px 18px; }
+/* Question card: numbered options; the chosen one is an ink band with a lime number. */
+$S @@question.eyebrow { font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--rl-ink-3); }
+$S @@question.title { font-weight: 600; }
+$S @@question.option { border-radius: 0; border-color: transparent !important; isolation: isolate; position: relative; }
+$S @@question.option::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--rl-t) var(--rl-snap);
+}
+$S @@question.option[aria-checked="true"]::before { transform: scaleX(1); }
+$S @@question.option[aria-checked="true"] { background: transparent; color: var(--rl-paper-2); }
+$S @@question.option[aria-checked="true"] * { color: var(--rl-paper-2); }
+$S @@question.number { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); font: 700 9.5px/1 var(--rl-f-ui); }
+$S @@question.option[aria-checked="true"] @@question.number { background: var(--rl-lime); color: #0A0908 !important; box-shadow: none; }
+
+/* ═══ Tool bodies ═══ */
+/* Terminal (8z71b): the PV confidential file box — black, a thick white bar, a faint grid. */
+$S [class~="YktDMq_block"] {
+  position: relative; border: 0; border-radius: 0; color: #CFCDC8;
+  background: #0A0908 linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px;
+  background-color: #0A0908;
+}
+$S [class~="YktDMq_block"]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; z-index: 1; background: #F2F0EC; }
+$D [class~="YktDMq_block"] { background-color: #0F0F0E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+$S [class~="YktDMq_block"] [class~="YktDMq_header"] { background: transparent; color: #FFFFFF; }
+$S [class~="YktDMq_block"] [class~="YktDMq_cwd"] { color: #6E6D69; }
+$S [class~="YktDMq_block"] [class~="YktDMq_runState"] { border-radius: 0; }
+/* Code / read / diff cards (1pq26): a sheet with an ink-ruled header and an ink language tag. */
+$S [class~="twcAya_card"] { border: 0; border-radius: 0; background: var(--rl-sheet); box-shadow: none; }
+$S [class~="twcAya_header"] { background: transparent; box-shadow: inset 0 -1px 0 var(--rl-ink); border-radius: 0; }
+$S [class~="twcAya_language"] {
+  padding: 0 7px; background: var(--rl-ink); color: var(--rl-paper-2); font: 700 8.5px/17px var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase;
+}
+$S [class~="VIGPSq_add"] { background: color-mix(in srgb, var(--rl-lime) 15%, transparent); box-shadow: inset 3px 0 0 var(--rl-lime); color: var(--rl-ink); }
+$S [class~="VIGPSq_del"] { background: color-mix(in srgb, var(--rl-orange) 9%, transparent); box-shadow: inset 3px 0 0 var(--rl-orange); color: var(--rl-ink-3); }
+/* Search results (1u3n2) */
+$S [class~="CZiK_q_block"] { border: 0; border-radius: 0; background: var(--rl-sheet); }
+$S [class~="CZiK_q_fileHeader"] { font-weight: 600; color: var(--rl-ink); }
+$S [class~="CZiK_q_fileCount"] { font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .08em; color: var(--rl-ink-3); }
+/* Presented files at the turn tail (K5rwea): sheets with an ink file tile. */
+$S [class~="K5rwea_file"] { border: 0; border-radius: 0; background: var(--rl-sheet); box-shadow: none; }
+$S [class~="K5rwea_file"]:hover { box-shadow: inset 0 0 0 1px var(--rl-ink); }

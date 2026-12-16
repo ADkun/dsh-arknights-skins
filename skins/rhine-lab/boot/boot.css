@@ -1,0 +1,139 @@
+/* RHINE OS boot overlay (after the Rhine Lab film, 00:00–00:20).
+   Lives in the overlay's shadow root (boot.js puts it there; index.js passes the text in CONF.css):
+   DSH has universal :has() rules (e.g. `:has(> ._4EiRdG_navigator) > :not(…)`) that restyle the whole
+   page on any DOM change in the document, so the overlay's own changes must not be in the document.
+   .b is the overlay itself. Self-contained: no skin tokens exist yet, every colour is set here.
+   Document-level rules (html.rl-booting, the host box, the font) are in boot/page.css. */
+
+.b {
+  --p: #E8E6E2; --p2: #EFEDE9; --sh: #F6F5F2;
+  --i: #0A0908; --i2: #3A3936; --i3: #5F605D; --i4: #9A9893;
+  --or: #FF7B01; --ori: #A04B00; --gh: rgba(10, 9, 8, .045); --fl: #FFFFFF;
+  --ui: 'RL Montserrat', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+  --cn: 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --code: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1); --io: cubic-bezier(.65, 0, .35, 1); --snap: cubic-bezier(.7, 0, .2, 1);
+  position: absolute; inset: 0; overflow: hidden; box-sizing: border-box;
+  background: var(--p); color: var(--i); font: 500 12px/1 var(--ui); text-align: left;
+  user-select: none; cursor: default; -webkit-font-smoothing: antialiased;
+}
+.b.dk {
+  --p: #151514; --p2: #1A1A19; --sh: #1F1F1E;
+  --i: #DFDDD8; --i2: #BDBBB6; --i3: #8F8D88; --i4: #62615D;
+  --or: #FF8A1F; --ori: #FF9A3D; --gh: rgba(255, 255, 255, .045); --fl: #DFDDD8;
+}
+.b *, .b *::before, .b *::after { box-sizing: border-box; }
+
+/* Ghost art: two outlined ∞ and a helix, very faint (PV 00:02 background) */
+/* Its own layer, so the typing above it never repaints the big strokes. */
+.b .ghost { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gh); stroke-width: 1.4; opacity: .55; will-change: transform; contain: strict; }
+.b .ghost .outline { stroke-width: 80; }
+.b .ghost .knock { stroke: var(--p); stroke-width: 77; }
+
+/* Lockup (top left) and POWERED BY (bottom right) */
+.b .lock { position: absolute; left: 44px; top: 40px; }
+.b.win .lock { top: 56px; }
+.b .lockup { display: inline-flex; flex-direction: column; width: max-content; font-family: var(--ui); line-height: 1; --s: 30px; }
+.b .lockup .l1 { font-size: var(--s); font-weight: 700; letter-spacing: .03em; }
+.b .lockup .l2 { font-size: calc(var(--s) * .392); font-weight: 500; letter-spacing: .012em; margin-top: calc(var(--s) * .1); display: flex; justify-content: space-between; gap: .32em; }
+.b .lockup .l3 { font-size: calc(var(--s) * .84); font-weight: 300; letter-spacing: .045em; margin-top: calc(var(--s) * .06); display: flex; justify-content: space-between; gap: .32em; }
+.b .lockup .l3 b { font-weight: 800; letter-spacing: .02em; }
+/* Sequence timings scale with --k (boot.js: 1 / SPEED). */
+.b .lock .l1, .b .lock .l2, .b .lock .l3 { clip-path: inset(0 100% 0 0); transition: clip-path calc(.3s * var(--k, 1)) var(--snap); }
+.b.lk .lock .l1 { clip-path: inset(-4px); }
+.b.lk .lock .l2 { clip-path: inset(-4px); transition-delay: calc(.08s * var(--k, 1)); }
+.b.lk .lock .l3 { clip-path: inset(-4px); transition-delay: calc(.16s * var(--k, 1)); }
+.b .pw { position: absolute; right: 44px; bottom: 36px; display: inline-flex; align-items: center; gap: 6px; font: 500 9px/1 var(--ui); letter-spacing: .05em; white-space: nowrap; opacity: 0; transition: opacity calc(.3s * var(--k, 1)) linear; }
+.b .pw b { font-weight: 800; }
+.b .pw::after { content: ''; width: 15px; height: 3px; margin-left: 4px; background: var(--i); }
+.b.lk .pw { opacity: 1; }
+.b .ver { position: absolute; right: 44px; bottom: 54px; font: 700 8.5px/1 var(--ui); letter-spacing: .1em; color: var(--i4); opacity: 0; transition: opacity calc(.3s * var(--k, 1)) linear calc(.1s * var(--k, 1)); }
+.b.lk .ver { opacity: 1; }
+
+/* ∞ mark */
+.b .inf { display: block; overflow: visible; }
+.b .inf .loop { fill: none; stroke: currentColor; stroke-width: 76; stroke-linejoin: round; }
+.b .inf .sign { fill: currentColor; }
+.b .inf .word { fill: currentColor; font: 800 38px var(--ui); }
+
+/* Act 1: access line, the ∞ drawn, then moved left for the status log */
+.b .access { position: absolute; left: 0; right: 0; top: 50%; text-align: center; translate: 0 -50%; font: 500 13px/1 var(--ui); letter-spacing: .06em; white-space: pre; }
+.b .logo { position: absolute; left: 50%; top: 50%; width: 190px; translate: -50% -50%; transition: transform calc(.4s * var(--k, 1)) var(--io), opacity calc(.18s * var(--k, 1)) linear; }
+.b .logo .loop { stroke-dasharray: 1000; stroke-dashoffset: 1000; }
+.b .logo .sign { opacity: 0; transition: opacity calc(.12s * var(--k, 1)) linear; }
+.b .logo .word { opacity: 0; }
+.b .logo.drawn .sign { opacity: 1; }
+.b .logo.flow .loop { stroke-dasharray: 970 30; }
+.b .logo.left { transform: translateX(-150px); }
+.b .status { position: absolute; left: calc(50% - 20px); top: 50%; translate: 0 -50%; min-width: 300px; font: 500 12px/1 var(--ui); letter-spacing: .06em; white-space: nowrap; transition: opacity calc(.18s * var(--k, 1)) linear; }
+.b .status .cnt { display: block; margin-top: 10px; color: var(--i3); font: 700 8.5px/1 var(--ui); letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.b .status .bar { display: block; width: 220px; height: 2px; margin-top: 9px; background: linear-gradient(var(--i), var(--i)) 0 0 / calc(var(--k, 0) * 100%) 100% no-repeat, var(--gh); transition: background-size .2s linear; }
+
+/* Act 2: rings close in, PERMISSION AUTHORIZED decodes, then the welcome block */
+.b .ring { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; translate: -50% -50%; overflow: visible; pointer-events: none; transition: opacity calc(.3s * var(--k, 1)) linear; }
+.b .ring .g { transform-origin: 0 0; transition: transform calc(.5s * var(--k, 1)) var(--io); }
+.b .ring .a1 { fill: none; stroke: var(--i); stroke-width: 2.2; }
+.b .ring .a2 { fill: none; stroke: var(--sh); stroke-width: 4.5; }
+.b .ring .a3 { fill: none; stroke: var(--i); stroke-width: 1.4; }
+.b .ring .dot { fill: var(--i); }
+.b .ring .dot2 { fill: var(--sh); }
+.b .ring .od { fill: var(--or); }
+.b .ring .spin1 { animation: rlb-rspin calc(1.6s * var(--k, 1)) var(--io) both; }
+.b .ring .spin2 { animation: rlb-rspin2 calc(1.6s * var(--k, 1)) var(--io) both; }
+.b .ring .orbit { animation: rlb-orbit 3.2s linear infinite; }
+.b .ring .inner { animation: rlb-orbit 2.4s linear infinite reverse; }
+@keyframes rlb-rspin { from { transform: rotate(-200deg) scale(1.25); opacity: 0 } 25% { opacity: 1 } to { transform: rotate(0) scale(1) } }
+@keyframes rlb-rspin2 { from { transform: rotate(160deg) scale(1.35); opacity: 0 } 25% { opacity: 1 } to { transform: rotate(0) scale(1) } }
+@keyframes rlb-orbit { to { transform: rotate(360deg) } }
+.b .ring.shrink .g { transform: scale(.56); }
+.b .auth { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center; font: 500 13px/1 var(--ui); letter-spacing: .9em; white-space: nowrap; transition: letter-spacing calc(.5s * var(--k, 1)) var(--io), opacity calc(.3s * var(--k, 1)) linear; }
+.b .auth.tight { letter-spacing: .14em; }
+.b .auth span { opacity: 0; }
+.b .auth span.on { opacity: 1; }
+.b .auth span.dim { opacity: .35; }
+.b .wel { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.b .wel .w1 { position: relative; font: 800 34px/1 var(--ui); letter-spacing: .01em; }
+.b .wel .w1 .blk { position: absolute; inset: -6px -10px; background: var(--i2); transform-origin: 100% 50%; }
+.b .wel .w2 { position: relative; z-index: 0; display: inline-block; font: 800 34px/1 var(--ui); letter-spacing: .01em; transition: color 0s linear calc(140ms * var(--k, 1)); }
+.b .wel .w2::before { content: ''; position: absolute; inset: -4px -.25em; z-index: -1; background: var(--i); transform: scaleX(0); transform-origin: 0 50%; transition: transform calc(.24s * var(--k, 1)) var(--snap); }
+.b .wel .w2.on { color: var(--p2); }
+.b .wel .w2.on::before { transform: scaleX(1); }
+.b .wel .w3 { min-height: 22px; margin-top: 4px; font: 700 22px/1 var(--ui); letter-spacing: .02em; }
+.b .wel .wm { width: 116px; margin-top: 10px; opacity: 0; transition: opacity calc(.25s * var(--k, 1)) linear; }
+.b .wel .wm.on { opacity: 1; }
+
+/* Failure: PV 05:00 WARNING, listing DSH's own failed entries */
+.b .warn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(480px, calc(100% - 64px)); display: none; }
+.b .warn.on { display: block; }
+.b .warn .tri { display: block; width: 22px; height: 20px; margin: 0 auto 10px; color: var(--or); }
+.b .warn .bar { position: relative; height: 30px; display: grid; place-items: center; box-shadow: inset 0 1px 0 var(--or), inset 0 -1px 0 var(--or); font: 600 16px/1 var(--ui); letter-spacing: .06em; color: var(--ori); clip-path: inset(0 50%); transition: clip-path .35s var(--snap); }
+.b .warn.on .bar { clip-path: inset(0); }
+.b .warn .bar::before, .b .warn .bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 6px; background: var(--or); }
+.b .warn .bar::before { left: 0; }
+.b .warn .bar::after { right: 0; }
+.b .warn ul { list-style: none; margin: 12px 0 0; padding: 0; max-height: 40vh; overflow: auto; user-select: text; }
+.b .warn li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font: 700 8.5px/1.4 var(--ui); letter-spacing: .1em; color: var(--i2); text-transform: uppercase; }
+.b .warn li::after { content: ''; width: 7px; height: 7px; flex: none; margin-top: 2px; box-shadow: inset 0 0 0 1px currentColor; }
+.b .warn li.err { font: 400 11px/1.45 var(--code); letter-spacing: 0; color: var(--i3); text-transform: none; white-space: pre-wrap; word-break: break-word; }
+.b .warn li.err::after { display: none; }
+.b .warn .acts { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.b .btn {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border: 0; margin: 0;
+  background: transparent; color: var(--i); box-shadow: inset 0 0 0 1px var(--i); font: 600 12.5px/1 var(--cn); white-space: nowrap; cursor: pointer; transition: color 0s linear 60ms;
+}
+.b .btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--i); transform: scaleX(0); transform-origin: 0 50%; transition: transform .24s var(--snap); }
+.b .btn:hover { color: var(--p2); }
+.b .btn:hover::before { transform: scaleX(1); }
+.b .btn .en { font: 700 8.5px/1 var(--ui); letter-spacing: .1em; opacity: .65; }
+.b .btn.pri { background: var(--i); color: var(--p2); }
+.b .btn.pri::before { background: var(--i2); }
+.b .btn:focus-visible { outline: 1px solid var(--i); outline-offset: 2px; }
+
+.b .skip { position: absolute; left: 44px; bottom: 36px; font: 700 8.5px/1 var(--ui); letter-spacing: .1em; color: var(--i3); opacity: 0; transition: opacity .3s linear .6s; cursor: pointer; }
+.b .skip:hover { color: var(--i); }
+.b.on .skip { opacity: 1; }
+.b.failed .skip { opacity: 0; transition-delay: 0s; }
+.b .flash { position: absolute; inset: 0; z-index: 5; background: var(--fl); opacity: 0; pointer-events: none; }
+/* Exit: everything but the flash is gone, the flash fades out over the app. */
+.b.out { background: transparent; pointer-events: none; }
+.b.out > :not(.flash) { visibility: hidden; }

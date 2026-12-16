@@ -1,0 +1,79 @@
+/* Home: the new-session empty state.
+   Order (DSH's hero order): FILE NUMBER line at the top · 3D ∞ + R·H·I·N·E·L·A·B · WELCOME TO [RHINE LAB.LLC.] AGENT OS
+   · 探索未至之境 · workspace / preset selects · the composer (a step greyer than the session one). */
+
+/* ── Top line: ■ FILE NUMBER: X-020  NEW FILE · 新会话 ───────── (drawn on the blank header) ── */
+$S @@conv.headerBlank { border-bottom: 0; padding-top: 18px; }
+$S @@conv.headerBlank @@conv.titleRow[data-rl-fno]::after {
+  content: 'NEW FILE \00B7  新会话'; justify-self: stretch; color: var(--rl-ink-3);
+  padding-right: 0; background: linear-gradient(var(--rl-ink), var(--rl-ink)) 120px 50% / calc(100% - 120px) 1px no-repeat;
+  transform-origin: 0 50%; animation: rl-home-rule .7s var(--rl-ease) .15s both;
+}
+@keyframes rl-home-rule { from { background-size: 0 1px } }
+
+/* ── The hero stack: mark on top, title below, then the selects and the composer ── */
+$S @@hero.root { padding: 0; }
+$S @@hero.headline { flex-direction: column; gap: 0; }
+$S @@hero.mark { display: block; width: 100%; }
+$S .rl-hero { position: relative; width: min(820px, 100%, 150vh - 560px); margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+$S .rl-hero-fig { position: relative; width: 100%; aspect-ratio: 820 / 410; }
+$S .rl-hero-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The hand-off box (home.js handOff): the hero's canvas flown onto the session's background ∞. */
+$S .rl-handoff { position: fixed; z-index: 20; pointer-events: none; }
+$S .rl-hero-word {
+  position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: center; gap: 2.1em;
+  font: 800 12px/1 var(--rl-f-ui); color: var(--rl-ink); opacity: 0; animation: rl-fade-to .5s linear 1s forwards;
+}
+@keyframes rl-fade-to { to { opacity: .85 } }
+$S .rl-hero-word i { width: 4px; height: 4px; align-self: center; border-radius: 50%; background: currentColor; }
+$S .rl-hero-welcome {
+  display: flex; align-items: center; gap: 8px; min-height: 16px; margin-top: 26px;
+  font: 700 10.5px/1 var(--rl-f-ui); letter-spacing: .1em; white-space: nowrap; color: var(--rl-ink);
+}
+/* The black band wipes in behind RHINE LAB.LLC. and the text flips to paper. */
+$S .rl-hero-welcome .w2 { position: relative; z-index: 0; padding: 2px 0; transition: color var(--rl-t) var(--rl-snap); }
+$S .rl-hero-welcome .w2::before {
+  content: ''; position: absolute; inset: -1px -.4em; z-index: -1; background: var(--rl-ink);
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--rl-t) var(--rl-snap);
+}
+$S .rl-hero-welcome .w2.on { color: var(--rl-paper-2); }
+$S .rl-hero-welcome .w2.on::before { transform: scaleX(1); }
+/* 探索未至之境 */
+$S @@hero.titleGroup {
+  margin-top: 16px; gap: 14px; font: 900 32px/1.2 var(--rl-f-cn); letter-spacing: .06em; color: var(--rl-ink);
+  animation: rl-title-wipe .55s var(--rl-snap) .1s both;
+}
+@keyframes rl-title-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(-4px -40px -4px -4px) } }
+/* The 预览版 badge is hidden: the title stands alone. */
+$S @@hero.badge { display: none; }
+
+/* Workspace + preset: centred, the canonical select with EN micro labels. */
+$S @@hero.workspaceRow { justify-content: center; gap: 12px; margin-top: 22px; padding: 0; animation: rl-rise .4s var(--rl-ease) .75s both; }
+$S @@hero.workspaceRow > [class~="an3WzG_heroOptions"] { position: absolute; right: 16px; margin: 0; }
+@keyframes rl-rise { from { opacity: 0; transform: translateY(6px) } }
+$S :is(@@hero.workspace, @@preset.seat) {
+  position: relative; isolation: isolate; overflow: clip; height: 28px; gap: 8px; padding: 0 9px 0 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); color: var(--rl-ink); font-size: 12.5px; font-weight: 500;
+  transition: color var(--rl-t) var(--rl-ease);
+}
+$S :is(@@hero.workspace, @@preset.seat)::before { content: ''; align-self: stretch; width: 8px; flex: none; background: var(--rl-ink); }
+$S :is(@@hero.workspace, @@preset.seat)::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: translateX(calc(8px - 100%)); transition: transform var(--rl-t) var(--rl-ease);
+}
+$S :is(@@hero.workspace, @@preset.seat):is(:hover, [aria-expanded="true"]) { background: transparent; color: var(--rl-paper-2); }
+$S :is(@@hero.workspace, @@preset.seat):is(:hover, [aria-expanded="true"])::after { transform: none; }
+$S :is(@@hero.workspace, @@preset.seat) svg { width: 13px; height: 13px; color: inherit; }
+$S [class~="WOwLGG_workspaceLabel"]::before, $S [class~="m2hUqa_seatLabel"]::before {
+  margin-right: 8px; font: 700 8px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3); transition: color var(--rl-t) var(--rl-ease);
+}
+$S [class~="WOwLGG_workspaceLabel"]::before { content: 'WORKSPACE'; }
+$S [class~="m2hUqa_seatLabel"]::before { content: 'PRESET'; }
+$S :is(@@hero.workspace, @@preset.seat):is(:hover, [aria-expanded="true"]) :is([class~="WOwLGG_workspaceLabel"], [class~="m2hUqa_seatLabel"])::before { color: var(--rl-ink-4); }
+
+/* The home composer: a step greyer than the session one, and it opens after the title. */
+$S @@composer.hero { margin-top: 6px; animation: rl-open-down .45s var(--rl-ease-io) .85s both; }
+@keyframes rl-open-down { from { clip-path: inset(0 0 100% 0) } to { clip-path: inset(-12px -12px -40px) } }
+$S @@composer.hero @@composer.card { background: #F1F0ED; }
+$D @@composer.hero @@composer.card { background: var(--rl-sheet); }
+$S @@composer.hero @@composer.primary::after { box-shadow: 0 0 0 2px #F1F0ED; }

@@ -1,0 +1,95 @@
+/* Right panel.
+   A frosted glass column with a bright inner edge; the tab strip sits on an ink rule, the current tab
+   is an ink band; a lime point marks the active pane. Views inside stay flat. */
+
+/* World art under the glass: soft glows and one thick ∞, only in the panel column. */
+$S @@shell.rightbarCol { position: relative; isolation: isolate; }
+$S @@shell.rightbarCol::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(closest-side, var(--rl-w-glow), transparent) calc(100% - 120px) 90px / 340px 260px no-repeat,
+    radial-gradient(closest-side, var(--rl-w-glow-2), transparent) calc(100% + 160px) calc(100% + 140px) / 560px 440px no-repeat,
+    var(--rl-w-inf) calc(100% + 60px) 78% / 388px 240px no-repeat;
+}
+/* On close DSH drops the panel's open mark and marks the frame collapsed in the same moment, then narrows
+   the column for ~0.3s. The glass goes with the open mark (below), so the art must go with the frame mark:
+   otherwise it shows unblurred, a sharp ∞ flashing in the narrowing strip. */
+$S @@shell.frame[data-rightbar-collapsed="true"] @@shell.rightbarCol::before { content: none; }
+$S @@panel.root { z-index: 1; }
+/* DSH keeps the closed panel in place (aria-hidden, transparent): the glass and the rule exist only while it is open. */
+$S @@panel.root:not([data-sidebar-right-open="true"])::before, $S @@panel.root:not([data-sidebar-right-open="true"])::after { content: none; }
+$S @@panel.root::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--rl-grain-soft), linear-gradient(180deg, rgba(255,255,255,.60), rgba(255,255,255,.50) 45%, rgba(255,255,255,.56));
+  backdrop-filter: var(--rl-glass-blur);
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.95), inset 10px 0 14px -12px rgba(255,255,255,.95), -18px 0 40px -24px rgba(28,28,28,.30);
+}
+$D @@panel.root::before {
+  background: var(--rl-grain-soft), linear-gradient(180deg, rgba(36,36,35,.74), rgba(30,30,29,.70));
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.10), -18px 0 40px -20px rgba(0,0,0,.5);
+}
+$S @@panel.body, $S @@dock.surface, $S @@dock.pane, $S [class~="qBtc6G_tabHostBody"], $S [class~="qBtc6G_tabHostHeader"] { background: transparent; border-radius: 0; }
+$S @@dock.pane { border: 0; box-shadow: none; }
+/* The 1px ink rule between the conversation and the panel. */
+$S @@panel.root::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--rl-ink); z-index: 2; pointer-events: none; }
+
+/* Strip: tabs are tags on an ink rule; the active tab is a black band; a lime point marks the active pane. */
+$S @@dock.strip { position: relative; height: 40px; align-items: flex-end; padding: 0 6px 0 18px; border: 0; background: transparent; }
+$S @@dock.strip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rl-ink); }
+$S @@dock.strip::before { content: ''; position: absolute; left: 6px; top: 50%; margin-top: 2px; width: 6px; height: 6px; background: var(--rl-ink-5); }
+$S [data-dockkit-pane-active] @@dock.strip::before { background: var(--rl-lime); }
+$S @@dock.tab {
+  position: relative; isolation: isolate; height: 28px; min-width: 56px; padding: 0 9px; border: 0; border-radius: 0;
+  background: transparent; color: var(--rl-ink-2); font-size: 12px; font-weight: 500;
+}
+$S @@dock.tab::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  clip-path: inset(0 100% 0 0); transition: clip-path .24s var(--rl-snap);
+}
+$S @@dock.tab:not(@@dock.tabActive):hover { background: rgba(255,255,255,.55); }
+$D @@dock.tab:not(@@dock.tabActive):hover { background: rgba(255,255,255,.06); }
+$S @@dock.tabActive { color: var(--rl-paper-2); background: transparent; }
+$S @@dock.tabActive::before { clip-path: inset(0); }
+$S @@dock.tabActive * { color: inherit; }
+$S @@dock.tabClose { border-radius: 0; color: inherit; }
+$S @@dock.tabClose:hover { background: var(--rl-paper-2); color: var(--rl-ink); }
+/* Strip tools: framed 26px squares (1px ink), ink fill on hover. */
+$S :is(@@dock.iconButton, @@dock.addTab, @@panel.iconButton) {
+  position: relative; isolation: isolate; width: 26px; height: 26px; border-radius: 0; background: transparent; color: var(--rl-ink);
+  box-shadow: inset 0 0 0 1px var(--rl-ink);
+}
+/* Off the strip's rule, centred in the space above it (the tabs sit on the rule; the tools do not). */
+$S @@dock.strip @@dock.iconButton { margin-bottom: 8px; }
+$S @@dock.strip @@dock.stripChrome { margin-bottom: 7px; }
+$S :is(@@dock.iconButton, @@dock.addTab, @@panel.iconButton)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
+  transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear;
+}
+$S :is(@@dock.iconButton, @@dock.addTab, @@panel.iconButton):is(:hover, [aria-pressed="true"], [aria-expanded="true"]) { background: transparent; color: var(--rl-paper-2); }
+$S :is(@@dock.iconButton, @@dock.addTab, @@panel.iconButton):is(:hover, [aria-pressed="true"], [aria-expanded="true"])::before { transform: none; opacity: 1; }
+$S @@dock.divider { background: rgba(255,255,255,.95); box-shadow: 1px 0 0 rgba(28,28,28,.12); width: 1px; }
+
+/* Guide (new tab): a slow dashed ring around the hero glyph; entries are glass tiles that step right. */
+$S @@guide.hero { position: relative; overflow: visible; }
+$S @@guide.hero::before, $S @@guide.hero::after {
+  content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+}
+$S @@guide.hero::before { width: 132px; height: 132px; margin: -66px; border: 1.2px dashed var(--rl-ink); opacity: .7; animation: rl-spin 9s linear infinite; }
+$S @@guide.hero::after { width: 104px; height: 104px; margin: -52px; border: 1px dotted var(--rl-ink-4); animation: rl-spin 6s linear infinite reverse; }
+$S @@guide.entry {
+  position: relative; min-height: 54px; border: 0; border-radius: 0; background: var(--rl-tile-fill); box-shadow: var(--rl-tile-rim);
+  transition: transform var(--rl-t) var(--rl-ease);
+}
+$S @@guide.entry:hover { transform: translateX(3px); background: var(--rl-tile-fill); }
+/* Every entry icon sits in the same 38px outlined square (the terminal entry is another plugin's component). */
+$S :is(@@guide.icon, @@guide.termIcon) { width: 38px; height: 38px; display: grid; place-items: center; flex: none; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); border-radius: 0; }
+$S :is(@@guide.icon, @@guide.termIcon) svg { width: 22px; height: 22px; }
+$S @@guide.termEntry { position: relative; border: 0; border-radius: 0; background: var(--rl-tile-fill); box-shadow: var(--rl-tile-rim); transition: transform var(--rl-t) var(--rl-ease); }
+$S @@guide.termEntry:hover { transform: translateX(3px); }
+/* Its full-size hit area is a DSH button under the text: no ink wipe there (the text would sit on black). */
+$S @@guide.termEntry > @@btn { height: 100%; padding: 0; border-radius: 0; background: transparent !important; }
+$S @@guide.termEntry > @@btn::before { display: none; }
+/* The profile chevron keeps DSH's 20px square (the skin's small button is 24px tall). */
+$S @@guide.termEntry @@btn[class~="-4GESq_trigger"] { width: 20px; height: 20px; padding: 0; }
+$S :is([class~="p2k40q_entryTitle"], [class~="-4GESq_title"]) { font-size: 13.5px; font-weight: 600; }
+$S :is([class~="p2k40q_entryDescription"], [class~="-4GESq_description"]) { font-size: 11.5px; color: var(--rl-ink-3); }

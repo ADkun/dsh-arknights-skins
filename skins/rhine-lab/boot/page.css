@@ -1,0 +1,11 @@
+/* Boot overlay, document-level part (the overlay's own styles are in boot.css, inside its shadow root).
+   index.js prepends the Montserrat @font-face (font faces declared in a shadow root are ignored). */
+
+/* The host: a fixed box over everything; its content is a shadow tree. */
+#rl-boot { all: initial; position: fixed; inset: 0; z-index: 2147483000; display: block; contain: strict; }
+
+/* Until the overlay is mounted, the page itself is paper (and so is the Windows caption strip,
+   which the desktop preload measures from these two tokens). */
+html.rl-booting { background: #E8E6E2; --dsw-specific-sidebar-fill: #E8E6E2; --dsw-alias-label-primary: #0A0908; }
+html.rl-booting.rl-dk { background: #151514; --dsw-specific-sidebar-fill: #151514; --dsw-alias-label-primary: #DFDDD8; }
+html.rl-booting [data-dsh-boot] { visibility: hidden; }

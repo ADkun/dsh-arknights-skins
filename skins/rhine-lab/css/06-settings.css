@@ -1,0 +1,276 @@
+/* Settings dialog.
+   Glass case (L2) with screws → the PV index column on a neutral tile, a 1px ink rule with the lime cursor,
+   and a flat paper sheet. Each section opens with a black section card, a typed title and a rule;
+   rows carry an index, a dotted leader and the canonical control. Script half: features/settings.js. */
+
+/* ── Veil + case ── */
+$S @@settings.mask { background: var(--rl-veil), var(--dsw-alias-bg-mask-1); backdrop-filter: blur(1.5px); }
+/* DSH lays the panel out as a 2×2 grid (title | header / nav | options) with no wrapper around the
+   right side, so the paper sheet and the 1px ink rule are background layers of the case itself:
+   rule at x 208 (the lime cursor rides on it), sheet from x 215. */
+$S @@settings.panel {
+  --rl-sheet-fill: rgba(255, 255, 255, .93);
+  position: relative; padding: 12px; gap: 0; column-gap: 13px; border-radius: 0; overflow: visible;
+  grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: 50px minmax(0, 1fr);
+  background:
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 208px 12px / 1px calc(100% - 24px) no-repeat,
+    linear-gradient(var(--rl-sheet-fill), var(--rl-sheet-fill)) 215px 12px / calc(100% - 227px) calc(100% - 24px) no-repeat,
+    var(--rl-glass-fill);
+  backdrop-filter: var(--rl-glass-blur); box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
+  animation: rl-case-in .58s var(--rl-ease-io) both;
+}
+$D @@settings.panel { --rl-sheet-fill: rgba(31, 31, 30, .92); }
+@keyframes rl-case-in {
+  0% { opacity: 0; transform: perspective(1500px) translateY(34px) rotateX(11deg) rotateY(-16deg) scale(.92); filter: blur(1.5px) }
+  45% { opacity: 1; filter: none }
+  100% { opacity: 1; transform: none }
+}
+/* Four screws in the corners. */
+$S @@settings.panel::before {
+  content: ''; position: absolute; inset: 4px; z-index: 3; pointer-events: none; opacity: .75; --sw: radial-gradient(circle at 35% 35%, #fff, #b8b8b8 60%, #8c8c8c);
+  background: var(--sw) 0 0 / 4px 4px no-repeat, var(--sw) 100% 0 / 4px 4px no-repeat, var(--sw) 0 100% / 4px 4px no-repeat, var(--sw) 100% 100% / 4px 4px no-repeat;
+}
+/* The lime cursor on the rule between the index and the sheet, at the current section (script: --rl-nav-y).
+   Not inherited (a change would restyle the whole panel), and moved with a transform so the glide runs on
+   the compositor. */
+@property --rl-nav-y { syntax: '<length>'; inherits: false; initial-value: -100px }
+$S @@settings.panel::after {
+  --rl-nav-y: inherit;
+  content: ''; position: absolute; left: 204px; top: -4.5px; z-index: 3; width: 9px; height: 9px;
+  transform: translateY(var(--rl-nav-y)); background: var(--rl-lime); transition: transform .46s var(--rl-ease-io); pointer-events: none;
+}
+
+/* ── Index column: neutral tile with a faint hex pattern ── */
+/* The tile spans both rows; the title sits over its top (its own grid cell). */
+$S @@settings.nav {
+  position: relative; grid-row: 1 / 3; grid-column: 1; width: 190px; gap: 0; padding: 55px 16px 14px 14px; box-shadow: var(--rl-tile-rim);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='20.78'%3E%3Cpath d='M0 10.39L6 0H18L24 10.39L18 20.78H6ZM24 10.39H36' fill='none' stroke='%230A0908' stroke-opacity='.05' stroke-width='.8'/%3E%3C/svg%3E") 0 0 / 36px 20.78px,
+    linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.18));
+}
+$D @@settings.nav { background: linear-gradient(180deg, rgba(255,255,255,.061), rgba(255,255,255,.025)); }
+$S @@settings.navTitle { grid-row: 1; grid-column: 1; z-index: 1; align-self: start; padding: 18px 16px 0 14px; font: 900 21px/1 var(--rl-f-cn); letter-spacing: .04em; color: var(--rl-ink); }
+$S @@settings.navTitle::after {
+  content: 'SYSTEM CONFIGURATION'; display: block; margin-top: 7px;
+  font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
+}
+/* A black database tag heads the list; a dotted leader trails it. */
+$S @@settings.navList { gap: 2px; overflow: visible; }
+$S @@settings.navList::before {
+  content: 'RHINE LAB LLC DATABASE'; align-self: flex-start; position: relative; margin: 22px 0 10px 5px; height: 15px; padding: 0 6px;
+  font: 700 8.5px/15px var(--rl-f-ui); letter-spacing: .1em; background: var(--rl-ink); color: var(--rl-paper-2);
+  box-shadow: -5px 0 0 -3px var(--rl-ink);
+}
+$S @@settings.navList::after {
+  content: ''; width: 1px; height: 30px; margin: 12px 0 0 4px;
+  background: repeating-linear-gradient(180deg, var(--rl-ink-3) 0 1.4px, transparent 1.4px 4px);
+}
+$S @@settings.navCell {
+  height: 34px; padding: 0; gap: 10px; border-radius: 0; background: transparent !important;
+  font-size: 13.5px; font-weight: 500; color: var(--rl-ink);
+}
+$S @@settings.navIcon { width: 10px; height: 2px; flex: none; overflow: hidden; background: var(--rl-ink); transition: width var(--rl-t) var(--rl-ease), height var(--rl-t) var(--rl-ease); }
+$S @@settings.navIcon > [data-slot] { display: none !important; }
+$S @@settings.navCell:hover @@settings.navIcon { width: 17px; }
+$S @@settings.navActive @@settings.navIcon { width: 7px; height: 7px; }
+$S @@settings.navActive { font-weight: 700; }
+/* EN codes (written by the script: data-rl-code) band in on hover / current. */
+$S @@settings.navCell[data-rl-code]::after {
+  content: attr(data-rl-code); margin-left: auto; padding: 0 2px; font: 700 10px/15px var(--rl-f-ui); letter-spacing: .07em; color: var(--rl-ink-3);
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--rl-t) var(--rl-ease), color var(--rl-t) var(--rl-ease);
+}
+$S @@settings.navCell:is(:hover, [aria-current="true"])[data-rl-code]::after { background-size: 100% 100%; color: var(--rl-paper-2); }
+/* Foot: section line, access line and the PV sticker (a node added by the script). */
+$S .rl-xfoot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+$S .rl-xfoot .sect { display: flex; align-items: center; gap: 7px; font: 800 9.5px/1.2 var(--rl-f-ui); letter-spacing: .06em; color: var(--rl-ink); }
+$S .rl-xfoot .sect::before { content: ''; width: 14px; height: 3px; flex: none; background: var(--rl-ink); }
+$S .rl-xfoot .acc { margin-left: 21px; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); }
+$S .rl-sticker { position: relative; width: 96px; padding: 7px 8px 6px; background: #FCFCFC; color: #0A0908; box-shadow: 0 0 0 .5px rgba(28,28,28,.14), 0 1px 3px rgba(28,28,28,.10); }
+$S .rl-sticker::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #0A0908; }
+$S .rl-sticker span { font: 700 6.5px/1 var(--rl-f-ui); letter-spacing: .1em; }
+$S .rl-sticker b { display: block; margin-top: 3px; font: 800 13px/1.1 var(--rl-f-ui); letter-spacing: .02em; }
+$S .rl-sticker svg { position: absolute; right: 7px; bottom: 7px; width: 22px; }
+$S .rl-sticker svg .loop { fill: none; stroke: #0A0908; stroke-width: 76; }
+
+/* ── Sheet ── */
+$S @@settings.header { height: 50px; align-items: center; padding: 0 12px 0 26px; }
+$S @@settings.header[data-rl-fno]::before {
+  content: 'FILE NUMBER: ' attr(data-rl-fno); padding: 4px 9px 4px 15px; margin-left: -2px; white-space: nowrap;
+  font: 700 9.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink); --cs: 4px;
+  background:
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 4px 50% / 6px 6px no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 0 / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 0 100% / var(--cs) var(--cs) no-repeat,
+    linear-gradient(var(--rl-ink), var(--rl-ink)) 100% 100% / var(--cs) var(--cs) no-repeat;
+}
+$S @@settings.close {
+  position: relative; isolation: isolate; width: 28px; height: 28px; border-radius: 0; color: var(--rl-ink); background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rl-ink);
+}
+$S @@settings.close::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink); transform: scale(.4); opacity: 0; transition: transform var(--rl-t-fast) var(--rl-ease), opacity var(--rl-t-fast) linear; }
+$S @@settings.close:hover { color: var(--rl-paper-2); background: transparent; }
+$S @@settings.close:hover::before { transform: none; opacity: 1; }
+$S @@settings.options { padding: 4px 26px 34px; scrollbar-width: thin; scrollbar-color: var(--rl-ink-4) transparent; counter-reset: rl-row; }
+/* Native section titles give way to the section block. */
+$S @@settings.options:has(> .rl-sblock) [data-rl-heading] { display: none; }
+
+/* ── Section block: black section card + typed title + rule to the edge (a node added by the script) ── */
+$S .rl-sblock { position: relative; display: flex; gap: 18px; align-items: flex-end; margin: 22px 0 18px; }
+$S .rl-scard {
+  position: relative; width: 138px; height: 76px; flex: none; padding: 10px 12px; color: #F2F0EC;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 18% 0%, #333333 0, transparent 58%), radial-gradient(80% 70% at 92% 100%, #262626 0, transparent 55%),
+    linear-gradient(135deg, #0D0D0D, #1C1C1C 48%, #0A0A0A);
+}
+$S .rl-scard .tab { position: absolute; left: 52px; top: -15px; height: 15px; padding: 0 10px; background: var(--rl-paper-0); color: var(--rl-ink-3); font: 500 8.5px/15px var(--rl-f-ui); letter-spacing: .12em; }
+$S .rl-scard .led { position: absolute; right: 7px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #8F8F8F; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+$S .rl-scard .logo { display: flex; align-items: center; white-space: nowrap; font: 900 30px/1 var(--rl-f-ui); letter-spacing: -.035em; }
+$S .rl-scard .logo svg { position: relative; top: 1px; width: 24px; margin: 0 -1px 0 1px; }
+$S .rl-scard .logo svg .loop { fill: none; stroke: currentColor; stroke-width: 76; }
+$S .rl-scard .full { margin-top: 6px; white-space: nowrap; font: 500 7px/1 var(--rl-f-ui); letter-spacing: .11em; color: #C9C7C2; }
+$S .rl-sblock.in .rl-scard { animation: rl-card-in .36s var(--rl-ease) both; }
+@keyframes rl-card-in { from { transform: translateX(26px); clip-path: inset(0 0 0 100%); filter: blur(1px) } to { transform: none; clip-path: inset(-20px -10px -10px -10px); filter: none } }
+$D .rl-scard { color: #0A0908; background: linear-gradient(135deg, #F2F0EC, #DDDBD6); }
+$D .rl-scard .full { color: #3A3936; }
+$S .rl-stitle { flex: 1; min-width: 0; padding-bottom: 2px; }
+$S .rl-stitle h2 { min-height: 28px; margin: 0; font: 900 22px/1.25 var(--rl-f-cn); letter-spacing: .02em; color: var(--rl-ink); }
+$S .rl-stitle p { margin: 5px 0 0; font: 400 12px/1.5 var(--rl-f-cn); color: var(--rl-ink-3); }
+$S .rl-srule { position: absolute; left: 156px; right: -26px; bottom: -9px; height: 1px; background: var(--rl-ink); transform-origin: 0 50%; }
+$S .rl-sblock.in .rl-srule { animation: rl-draw .52s var(--rl-ease) .08s both; }
+@keyframes rl-draw { from { transform: scaleX(0) } }
+
+/* ── General rows: index, title + desc, dotted leader, control ── */
+$S @@settings.general { gap: 20px; }
+$S @@settings.general [class~="RmVo8q_groupTitle"] { font: 700 13px/20px var(--rl-f-cn); color: var(--rl-ink); }
+$S @@settings.general [class~="RmVo8q_card"] { border: 0; border-left: 3px solid var(--rl-ink); border-radius: 0; padding: 0 14px; background: var(--rl-sheet); }
+$S @@settings.row {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 0; padding: 13px 0 13px 28px;
+  border: 0 !important; box-shadow: none; counter-increment: rl-row; animation: rl-row-in .32s var(--rl-ease) backwards;
+}
+@keyframes rl-row-in { from { transform: translateX(-10px); clip-path: inset(0 100% 0 0); opacity: .15 } to { transform: none; clip-path: inset(-12px -14px); opacity: 1 } }
+$S [data-slot="settings.general.group"] > [data-slot-item] > [data-slot] > [data-slot-item]:nth-child(2 of :has(> *)) > :only-child { animation-delay: 30ms; }
+$S [data-slot="settings.general.group"] > [data-slot-item] > [data-slot] > [data-slot-item]:nth-child(3 of :has(> *)) > :only-child { animation-delay: 60ms; }
+$S [data-slot="settings.general.group"] > [data-slot-item] > [data-slot] > [data-slot-item]:nth-child(4 of :has(> *)) > :only-child { animation-delay: 90ms; }
+$S [data-slot="settings.general.group"] > [data-slot-item] > [data-slot] > [data-slot-item]:nth-child(5 of :has(> *)) > :only-child { animation-delay: 120ms; }
+$S [data-slot="settings.general.group"] > [data-slot-item] > [data-slot] > [data-slot-item]:nth-child(n+6 of :has(> *)) > :only-child { animation-delay: 150ms; }
+$S @@settings.row::before {
+  content: counter(rl-row, decimal-leading-zero); position: absolute; left: 0; top: 17px;
+  font: 700 10px/1 var(--rl-f-ui); letter-spacing: .07em; color: var(--rl-ink-3); transition: color var(--rl-t-fast) linear;
+}
+$S @@settings.row:hover::before { color: var(--rl-ink); }
+$S @@settings.row::after {
+  content: ''; order: 1; flex: 1; min-width: 16px; height: 3px; align-self: center; margin-top: -14px; opacity: .8;
+  background: radial-gradient(circle, var(--rl-ink-4) .75px, transparent .9px) 0 50% / 5px 3px repeat-x;
+}
+$S @@settings.row > :first-child { order: 0; flex: 0 1 auto; min-width: 0; max-width: 58%; }
+$S @@settings.row > :not(:first-child) { order: 2; flex: none; }
+$S @@settings.row [class$="_title"], $S @@settings.row [class$="_settingTitle"] { font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--rl-ink); }
+$S @@settings.row :is([class$="_desc"], [class$="_description"], [class$="_settingDescription"]) { font-size: 12px; line-height: 1.5; color: var(--rl-ink-3); }
+/* The version line has no control: no leader. */
+$S @@settings.row:not(:has(> :nth-child(2)))::after { display: none; }
+/* The shortcuts row button and the version text */
+$S @@settings.row [class~="St8tea_button"] { height: 24px; padding: 0 9px; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); font-size: 12px; font-weight: 600; }
+$S @@settings.row [class~="St8tea_button"]:hover { background: var(--rl-ink); color: var(--rl-paper-2); }
+/* Font size: the group wraps one row; the row inside carries the leader. */
+$S @@settings.row:has(> [class~="_7qxJPq_row"]) { display: block; padding-right: 0; }
+$S @@settings.row > [class~="_7qxJPq_row"]:first-child { max-width: none; }
+$S [class~="_7qxJPq_rowText"] { flex: 0 1 auto; max-width: 58%; }
+$S @@settings.row:has(> [class~="_7qxJPq_row"])::after { display: none; }
+$S [class~="_7qxJPq_row"] { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; }
+$S [class~="_7qxJPq_row"]::after { content: ''; order: 1; flex: 1; min-width: 16px; height: 3px; margin-top: -14px; opacity: .8; background: radial-gradient(circle, var(--rl-ink-4) .75px, transparent .9px) 0 50% / 5px 3px repeat-x; }
+$S [class~="_7qxJPq_control"] { order: 2; }
+$S @@settings.stepper { position: relative; height: 28px; padding: 0 26px 0 10px; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); }
+$S [class~="_7qxJPq_value"] { font: 700 13px/16px var(--rl-f-ui); font-variant-numeric: tabular-nums; color: var(--rl-ink); }
+$S [class~="_7qxJPq_arrows"] { position: absolute; right: 3px; top: 3px; bottom: 3px; width: 18px; gap: 2px; opacity: 0; transition: opacity var(--rl-t-fast) linear; }
+$S @@settings.stepper:is(:hover, :focus-within) [class~="_7qxJPq_arrows"] { opacity: 1; }
+$S [class~="_7qxJPq_arrow"] { flex: 1; border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2); }
+$S [class~="_7qxJPq_unit"] { font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--rl-ink-3); }
+/* Appearance: three file cards; the selected one gets a black label band and a lime corner. */
+$S @@settings.row@@settings.cubeGroup { display: block; padding-right: 0; }
+$S @@settings.row@@settings.cubeGroup::after { display: none; }
+$S @@settings.row@@settings.cubeGroup > :first-child { max-width: none; }
+$S [class~="Iwzhua_title"] { font-size: 14px; font-weight: 500; }
+$S @@settings.cubeRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; width: 100%; }
+$S @@settings.themeCube {
+  position: relative; isolation: isolate; height: auto; padding: 64px 9px 0; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px;
+  min-height: 92px; border: 0 !important; border-radius: 0; box-shadow: none !important; text-align: left;
+  font-size: 12.5px; font-weight: 500; color: var(--rl-ink);
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 100% / 0 28px no-repeat, transparent;
+  transition: background-size var(--rl-t) var(--rl-ease), color var(--rl-t) var(--rl-ease);
+}
+$S @@settings.themeCube > svg { display: none; }
+/* The preview plate (a miniature of the palette). */
+$S @@settings.themeCube::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 64px; box-shadow: inset 0 0 0 1px var(--rl-ink);
+  background: var(--rl-cube-dot) 100% 0 / 9px 9px no-repeat, linear-gradient(#0A0908, #0A0908) 10px 10px / 34% 6px no-repeat, linear-gradient(rgba(10,9,8,.25), rgba(10,9,8,.25)) 10px 26px / 60% 3px no-repeat,
+    linear-gradient(rgba(10,9,8,.25), rgba(10,9,8,.25)) 10px 34px / 46% 3px no-repeat, #E8E6E2;
+}
+$S @@settings.themeCube:nth-child(2)::before {
+  background: var(--rl-cube-dot) 100% 0 / 9px 9px no-repeat, linear-gradient(#DFDDD8, #DFDDD8) 10px 10px / 34% 6px no-repeat, linear-gradient(rgba(255,255,255,.25), rgba(255,255,255,.25)) 10px 26px / 60% 3px no-repeat,
+    linear-gradient(rgba(255,255,255,.25), rgba(255,255,255,.25)) 10px 34px / 46% 3px no-repeat, #151514;
+}
+$S @@settings.themeCube:nth-child(3)::before {
+  background: var(--rl-cube-dot) 100% 0 / 9px 9px no-repeat, linear-gradient(#0A0908, #0A0908) 10px 10px / 34% 6px no-repeat, linear-gradient(rgba(10,9,8,.25), rgba(10,9,8,.25)) 10px 26px / 60% 3px no-repeat,
+    linear-gradient(135deg, #E8E6E2 0 50%, #151514 50%);
+}
+$S @@settings.themeCube:hover::before { box-shadow: inset 0 0 0 2px var(--rl-ink); }
+$S @@settings.themeCube::after { position: absolute; right: 9px; bottom: 10px; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3); }
+$S @@settings.themeCube:nth-child(1)::after { content: 'LIGHT'; }
+$S @@settings.themeCube:nth-child(2)::after { content: 'DARK'; }
+$S @@settings.themeCube:nth-child(3)::after { content: 'SYSTEM'; }
+$S @@settings.themeCube { --rl-cube-dot: linear-gradient(transparent, transparent); }
+$S @@settings.themeCube[aria-pressed="true"] {
+  color: var(--rl-paper-2); --rl-cube-dot: linear-gradient(var(--rl-lime), var(--rl-lime));
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 100% / 100% 28px no-repeat;
+  outline: 0;
+}
+$S @@settings.themeCube[aria-pressed="true"]::after { color: var(--rl-paper-2); }
+
+@container (max-width: 410px) {
+  $S @@settings.themeCube { justify-content: center; }
+  $S @@settings.themeCube::after { display: none; }
+  $S @@settings.cubeRow { gap: 6px; }
+}
+
+/* ── Models: provider setup cards as PV name cards (ink band head, white body) ── */
+$S @@models.card { border: 0; border-radius: 0; background: var(--rl-white); box-shadow: 0 0 0 .5px rgba(28,28,28,.12), 0 1px 3px rgba(28,28,28,.07); padding: 0; }
+$D @@models.card { background: var(--rl-white); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 .5px rgba(0,0,0,.4); }
+$S [class~="jrmgQW_editor"] { padding: 0 14px 14px; gap: 12px; }
+$S [class~="jrmgQW_editorHeader"] { margin: 0 -14px; padding: 9px 14px; background: var(--rl-ink); color: var(--rl-paper-2); }
+$S [class~="jrmgQW_editorTitle"] { font-size: 15px; font-weight: 700; color: inherit; }
+$S [class~="jrmgQW_editorRoute"] { margin-left: auto; font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; color: #9D9B96; }
+$S [class~="jrmgQW_fieldLabel"] { font: 700 8.5px/1.6 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--rl-ink-3); }
+$S :is([class~="jrmgQW_keyInput"], [class~="jrmgQW_input"], [class~="jrmgQW_selectInput"]) {
+  border: 0; border-left: 6px solid var(--rl-ink); border-radius: 0; background: var(--rl-sheet); box-shadow: inset 0 0 0 1px var(--rl-ink);
+}
+$S [class~="jrmgQW_notice"] { color: var(--rl-orange-ink); }
+$S [class~="jrmgQW_secondaryButton"] { border: 0; border-radius: 0; height: 30px; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); font-weight: 600; font-size: 12.5px; }
+$S [class~="jrmgQW_primaryButton"] { border: 0; border-radius: 0; height: 30px; background: var(--rl-ink); color: var(--rl-paper-2); font-weight: 600; font-size: 12.5px; }
+$S [class~="jrmgQW_customizedSummary"] { font: 700 8.5px/1.6 var(--rl-f-ui); letter-spacing: .1em; text-transform: uppercase; }
+/* "Add provider": the new-session family — full-width outline with a black cap that wipes across. */
+$S @@models.add {
+  position: relative; isolation: isolate; height: 38px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 48px;
+  border: 0 !important; border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink); font-weight: 600; color: var(--rl-ink);
+}
+$S @@models.add::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink); clip-path: inset(0 calc(100% - 38px) 0 0); transition: clip-path var(--rl-t) var(--rl-snap); }
+$S @@models.add > svg { position: absolute; left: 12px; color: var(--rl-paper-2); }
+$S @@models.add:hover { color: var(--rl-paper-2); background: transparent; }
+$S @@models.add:hover::before { clip-path: inset(0); }
+
+/* ── Agent presets: cards whose head turns into an ink band when chosen; a lime corner marks it ── */
+$S @@presets.card { position: relative; border: 0; border-radius: 0; background: var(--rl-white); box-shadow: 0 0 0 .5px rgba(28,28,28,.12), 0 1px 3px rgba(28,28,28,.07); overflow: visible; }
+$D @@presets.card { background: var(--rl-white); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 .5px rgba(0,0,0,.4); }
+$S [class~="Wsg8iW_cardMain"] { border-radius: 0; }
+$S [class~="Wsg8iW_cardHead"] {
+  position: relative; isolation: isolate; margin: -14px -16px 0; padding: 9px 16px; font-weight: 700;
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 0 / 0 100% no-repeat; transition: background-size var(--rl-t) var(--rl-snap);
+}
+$S @@presets.cardActive [class~="Wsg8iW_cardHead"] { background-size: 100% 100%; color: var(--rl-paper-2); }
+$S @@presets.cardActive [class~="Wsg8iW_cardHead"] * { color: inherit; }
+$S @@presets.cardActive::after { content: ''; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; background: var(--rl-lime); }
+$S [class~="Wsg8iW_cardId"] { font-family: var(--rl-f-code); font-size: 10.5px; }
+$S [class~="Wsg8iW_groupHead"] { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+$S [class~="Wsg8iW_groupHead"]::before { content: ''; width: 14px; height: 3px; background: var(--rl-ink); }

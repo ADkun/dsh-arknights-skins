@@ -1,0 +1,76 @@
+/* Transitions and the app entrance. Script half: features/motion.js.
+   The boot overlay itself is injected by the host half (boot/); it holds html.rl-booting while it is up and
+   sets html.rl-entering for ~1.1s as it leaves. */
+
+/* While the boot overlay is up, the app's own entrance animations wait underneath and play as it leaves. */
+/* Gated (apply.js): its own sheet, on only while the boot overlay is up. */
+@media rl-gate-booting {
+  html.rl-booting $S *, html.rl-booting $S *::before, html.rl-booting $S *::after { animation-play-state: paused !important; }
+}
+
+/* ── App entrance: sidebar parts deal in, the divider draws, the ∞ fades in, the composer opens ── */
+@keyframes rl-sb-in { from { opacity: 0; translate: -14px 0; } }
+@keyframes rl-div-in { from { transform: scaleY(0); } }
+@keyframes rl-cmp-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(-12px); } }
+html.rl-entering $S :is(@@sidebar.logoRow, @@sidebar.panelRow, @@workspace.header, @@workspace.group, @@sidebar.footer) {
+  animation: rl-sb-in .42s var(--rl-ease) backwards; animation-delay: calc(var(--rl-i, 0) * 55ms);
+}
+html.rl-entering $S .rl-sbx-line { transform-origin: 50% 0; animation: rl-div-in .5s var(--rl-ease-io) backwards; }
+html.rl-entering $S .rl-bg { animation: rl-fade-in .8s linear .3s backwards; }
+html.rl-entering $S @@conv.composerSeat @@composer.card { animation: rl-cmp-in .45s var(--rl-ease-io) .35s backwards; }
+
+/* ── (g) Sidebar collapse / expand: DSH animates the width; the new layout's parts deal in (features/motion.js) ── */
+$S @@sidebar.root[data-rl-swap] :is(@@sidebar.logoRow, @@sidebar.newSession, @@sidebar.panelRow, @@workspace.header, @@workspace.group, @@sidebar.footer) {
+  animation: rl-sb-in .3s var(--rl-ease) backwards; animation-delay: calc(var(--rl-i, 0) * 32ms);
+}
+
+/* ── (h) Right panel open / close: DSH animates the column width; its content slides in from the right after the
+   column has started to open, and fades out first when it closes. ── */
+$S @@shell.rightbarCol > * { transition: opacity .26s linear .08s, translate .36s var(--rl-ease) .06s; }
+$S @@shell.frame[data-rightbar-collapsed="true"] @@shell.rightbarCol > * { opacity: 0; translate: 28px 0; transition: opacity .12s linear, translate .12s linear; }
+
+/* ── (b) Session switch: the band lifts off (neutral soft shadow) and flies to the header title ── */
+/* The flying title (features/motion.js (b)): laid out at the end rect, moved by transforms only. */
+$S .rl-fly { position: fixed; z-index: 2147481000; pointer-events: none; }
+$S .rl-fly.clip { overflow: hidden; }
+$S .rl-fly .in, $S .rl-fly .bd, $S .rl-fly .sh { position: absolute; inset: 0; transform-origin: 0 0; }
+$S .rl-fly .bd { background: var(--rl-ink); }
+$S .rl-fly .sh { box-shadow: 0 16px 28px -16px rgba(10,9,8,.42), 0 4px 10px -6px rgba(10,9,8,.2); opacity: 0; }
+$S .rl-fly .tx { position: absolute; left: 10px; top: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--rl-paper-2); font-family: var(--rl-f-cn); }
+$S .rl-fly .a { font-size: 12.5px; font-weight: 500; }
+$S .rl-fly .b { font-size: 19px; font-weight: 700; opacity: 0; }
+$S [data-rl-hold] { visibility: hidden; }
+
+/* ── (c) Light ↔ dark: slice glitch + a short jolt (PV 03:58) ── */
+$S .rl-glitch { position: fixed; inset: 0; z-index: 2147481000; overflow: hidden; pointer-events: none; }
+$S .rl-glitch i { position: absolute; left: -5%; right: -5%; background: #0A0908; opacity: 0; animation: rl-slice var(--d, .36s) steps(3) var(--w, 0s) 1 both; }
+$S .rl-glitch i.p { background: #F2F0EC; }
+@keyframes rl-slice {
+  0% { opacity: 0; }
+  20% { opacity: var(--a, .9); transform: translateX(var(--x, 20px)); }
+  60% { opacity: calc(var(--a, .9) * .5); transform: translateX(calc(var(--x, 20px) * -.6)); }
+  100% { opacity: 0; transform: none; }
+}
+$S .rl-jolt { animation: rl-jolt .32s steps(4) 1; }
+@keyframes rl-jolt { 25% { translate: -6px 0; } 50% { translate: 4px 0; } 75% { translate: -2px 0; } }
+
+/* ── (d) Page change: a black panel crosses the centre column with a decoded section code ── */
+$S .rl-wipe {
+  position: fixed; z-index: 2147481000; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: var(--rl-ink); transform: scaleX(0); transform-origin: 0 50%;
+}
+$S .rl-wipe .code { color: var(--rl-paper-2); font: 900 46px/1 var(--rl-f-ui); letter-spacing: -.01em; text-align: center; opacity: 0; }
+$S .rl-wipe small { display: block; margin-top: 8px; font: 700 9px/1 var(--rl-f-ui); letter-spacing: .12em; }
+
+/* ── (f) Page exit: the mirror of (d) — a paper sheet sweeps right to left with an ink rule on its leading
+   edge, carrying the destination's file number. Moved by transform only (compositor). ── */
+$S .rl-sweep { position: fixed; z-index: 2147481000; overflow: hidden; pointer-events: none; }
+$S .rl-sweep .pane {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--rl-sheet); box-shadow: inset 2px 0 0 var(--rl-ink); transform: translateX(100%); will-change: transform;
+}
+$S .rl-sweep .code { max-width: 80%; color: var(--rl-ink); font: 900 46px/1 var(--rl-f-ui); letter-spacing: -.01em; text-align: center; opacity: 0; }
+$S .rl-sweep small {
+  display: block; margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 10px/1.2 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3);
+}
