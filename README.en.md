@@ -65,14 +65,29 @@ The whole interface is redrawn in the visual language of the Rhine Lab film: war
 
 ## Install
 
-Targets DSH `^0.3.0-rc.2`. Tested with DSH Web 0.3.0-rc.2 on Windows. Download [`dsh-arknights-skins-0.3.2.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.2/dsh-arknights-skins-0.3.2.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. From the directory containing the archive, run one command for the profile you use. For desktop, launch the application once to initialize the profile and quit it completely before installation.
+Targets DSH `^0.3.0-rc.2`. Tested with DSH Web 0.3.0-rc.4 on Windows. Desktop-specific features require separate verification. Use only the command for your profile. For desktop, launch the app once to initialize it and quit it completely before installing.
+
+Back up any existing installation and use the same source when updating.
+
+### Install or update from npm
 
 ```sh
-dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.2.tgz
-dsh plugin --profile web add ./dsh-arknights-skins-0.3.2.tgz
+dsh plugin --profile desktop add dsh-arknights-skins@0.3.3
+dsh plugin --profile web add dsh-arknights-skins@0.3.3
 ```
 
-Restart the target application and check the plugin is enabled. Keep the local archive. Back up any existing installation of the same package before changing its source.
+### Install from a local archive
+
+Download [`dsh-arknights-skins-0.3.3.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.3/dsh-arknights-skins-0.3.3.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. Run the matching command from the download directory.
+
+```sh
+dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.3.tgz
+dsh plugin --profile web add ./dsh-arknights-skins-0.3.3.tgz
+```
+
+### After installation
+
+Restart the target application and check the plugin is enabled. Keep the archive if you installed from a local file.
 
 ### Permissions and data
 

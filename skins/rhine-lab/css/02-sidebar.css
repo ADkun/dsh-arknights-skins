@@ -402,7 +402,9 @@ $S .rl-sbx-cursor {
 $S .rl-sbx-cursor.off { background: var(--rl-paper); box-shadow: inset 0 0 0 1.5px var(--rl-ink); }
 $S .rl-sbx-cursor::after { content: ''; position: absolute; left: 9px; top: 4px; height: 1px; width: 14px; background: var(--rl-ink); transform: scaleX(0); transform-origin: 0 0; transition: transform var(--rl-t) var(--rl-ease); }
 $S .rl-sbx-cursor.moving::after { transform: none; }
-$S .rl-sbx.off { display: none; } /* sidebar collapsed (features/sidebar.js) */
+/* A closed drawer keeps the full sidebar mounted offscreen. Its overlay lives outside it. */
+$S @@shell.frame[data-sidebar-collapsed] > .rl-sbx,
+$S .rl-sbx.off { display: none; }
 
 /* ── Collapsed rail (web; on the Windows desktop the rail is replaced by two caption buttons) ──
    The rail keeps DSH's own geometry; only the RHINE treatment of each control stays. */

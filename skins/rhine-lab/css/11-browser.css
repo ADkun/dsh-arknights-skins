@@ -1,0 +1,109 @@
+/* dsh-builtin-browser 1.3 renders its own controls inside the settings slot.
+   Scope to its root. In particular, leave the actual browser and watch panel alone. */
+$S .dsh-bb-settings {
+  container-type: inline-size; min-width: 0; padding-bottom: 12px;
+  font: 400 13px/1.55 var(--rl-f-body); overflow-wrap: anywhere;
+}
+$S .dsh-bb-settings :is(.dsh-bb-tabpanel, .dsh-bb-card, .dsh-bb-card-body, .dsh-bb-card-pad, .dsh-bb-row) {
+  min-width: 0; max-width: 100%;
+}
+$S .dsh-bb-settings :is(button, input, select, textarea, code, .dsh-bb-inline-confirm, .dsh-bb-path-box, .dsh-bb-vault-card) {
+  border-radius: 0 !important;
+}
+
+/* Keep the real health status and maintenance actions visible. Long compatibility
+   reports scroll independently so that the four settings tabs remain within reach. */
+$S .dsh-bb-settings .dsh-bb-health {
+  --rl-signal: var(--rl-lime);
+  border: 0; border-left: 3px solid var(--rl-signal); border-radius: 0; background: var(--rl-paper-2);
+}
+$S .dsh-bb-settings .dsh-bb-health[data-tone="unknown"] { --rl-signal: var(--rl-ink-4); }
+$S .dsh-bb-settings .dsh-bb-health[data-tone="warn"] { --rl-signal: var(--rl-orange); }
+$S .dsh-bb-settings .dsh-bb-health[data-tone="error"] { --rl-signal: var(--rl-orange-ink); }
+$S .dsh-bb-settings .dsh-bb-health-bar { padding: 7px 12px; gap: 6px; }
+$S .dsh-bb-settings .dsh-bb-health-main { flex-basis: 155px; }
+$S .dsh-bb-settings .dsh-bb-health-dot { display: none; }
+$S .dsh-bb-settings .dsh-bb-health .dsh-bb-health-text { color: var(--rl-ink); font-weight: 600; }
+$S .dsh-bb-settings .dsh-bb-health-toggle { padding: 3px 10px; border-color: var(--rl-ink-4); }
+$S .dsh-bb-settings .dsh-bb-health-body {
+  max-height: clamp(218px, 35vh, 348px); overflow: auto; scrollbar-width: thin;
+  scrollbar-color: var(--rl-ink-4) transparent; scroll-padding: 8px;
+  gap: 8px; padding: 4px 12px 12px; border-color: var(--rl-ink-5);
+  background:
+    linear-gradient(var(--rl-sheet), transparent) top / 100% 26px local,
+    linear-gradient(transparent, var(--rl-sheet)) bottom / 100% 26px local,
+    linear-gradient(var(--rl-ghost), transparent) top / 100% 10px,
+    linear-gradient(transparent, var(--rl-ghost)) bottom / 100% 10px,
+    var(--rl-sheet);
+  background-repeat: no-repeat;
+}
+$S .dsh-bb-settings .dsh-bb-health-body > * { flex: none; min-width: 0; }
+$S .dsh-bb-settings .dsh-bb-health-body .dsh-bb-row { padding: 7px 0; min-height: 34px; flex-wrap: wrap; }
+$S .dsh-bb-settings .dsh-bb-health-body .dsh-bb-row > span:first-child { flex: 1 1 120px; }
+$S .dsh-bb-settings .dsh-bb-health-body p { margin: 6px 0; }
+$S .dsh-bb-settings .dsh-bb-health-body button { white-space: normal; max-width: 100%; }
+$S .dsh-bb-settings .dsh-bb-health-body section .dsh-bb-row > span { cursor: auto !important; }
+$S .dsh-bb-settings .dsh-bb-health-body section .dsh-bb-row > span > span:first-child {
+  font: 600 12px/1.5 var(--rl-f-code);
+}
+$S .dsh-bb-settings .dsh-bb-diagnostics > div { grid-template-columns: auto minmax(0, 1fr) !important; }
+
+/* Use the settings column's actual width, independent of OS chrome and sidebar width. */
+$S .dsh-bb-settings :is(.dsh-bb-tabs, .dsh-bb-preset-seg) {
+  gap: 0; padding: 0; background: transparent; border: 0; border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--rl-ink);
+}
+$S .dsh-bb-settings .dsh-bb-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+$S .dsh-bb-settings :is(.dsh-bb-tab, .dsh-bb-preset-btn) {
+  padding-inline: 5px; color: var(--rl-ink); box-shadow: none; border: 0; transition: none;
+}
+$S .dsh-bb-settings :is(.dsh-bb-tab[aria-selected="true"], .dsh-bb-preset-btn[aria-pressed="true"]) {
+  background: var(--rl-ink); color: var(--rl-paper-2); box-shadow: none;
+}
+$S .dsh-bb-settings :is(.dsh-bb-tab, .dsh-bb-preset-btn):focus-visible {
+  outline: 2px solid currentColor; outline-offset: -4px;
+}
+$S .dsh-bb-settings .dsh-bb-card {
+  border: 0; border-left: 3px solid var(--rl-ink); border-radius: 0; background: var(--rl-sheet);
+}
+$S .dsh-bb-settings .dsh-bb-card-head {
+  padding: 8px 12px; background: var(--rl-paper-2); border: 0; border-radius: 0;
+}
+$S .dsh-bb-settings .dsh-bb-card-title { font-weight: 700; }
+$S .dsh-bb-settings .dsh-bb-row { padding: 9px 12px; min-height: 42px; }
+$S .dsh-bb-settings .dsh-bb-tabpanel .dsh-bb-row > span:first-child { min-width: 0; }
+$S .dsh-bb-settings .dsh-bb-dd { min-width: 0; max-width: 100%; }
+$S .dsh-bb-settings .dsh-bb-row > .dsh-bb-dd { flex: none; max-width: 60%; }
+$S .dsh-bb-settings .dsh-bb-dd-btn { min-height: 28px; border: 1px solid var(--rl-ink); border-left-width: 6px; }
+$S .dsh-bb-settings .dsh-bb-dd-btn > span:first-child { white-space: normal; }
+$S .dsh-bb-settings .dsh-bb-dd-list {
+  max-height: var(--rl-dd-room, none); overflow-y: auto; overscroll-behavior: contain;
+  max-width: calc(100cqi - 36px); border-radius: 0; background: var(--rl-sheet); box-shadow: var(--rl-glass-shadow);
+}
+$S .dsh-bb-settings .dsh-bb-delivery-failure .dsh-bb-dd-list { left: 0; right: auto; }
+$S .dsh-bb-settings .dsh-bb-dd-list[data-rl-above] { top: auto; bottom: calc(100% + 4px); }
+$S .dsh-bb-settings .dsh-bb-dd-opt { white-space: normal; }
+$S .dsh-bb-settings .dsh-bb-dd-opt:is(:hover, [data-active="true"]) { background: var(--rl-ink); color: var(--rl-paper-2); }
+
+/* These are checkbox inputs, not DSH's button switches. Keep the original label and hit area. */
+@media (forced-colors: none) {
+  $S .dsh-bb-settings .dsh-bb-switch {
+    width: 50px; height: 22px; flex: 0 0 50px; box-shadow: inset 0 0 0 1px var(--rl-ink);
+    background: transparent; color: var(--rl-ink); transition: none;
+  }
+  $S .dsh-bb-settings .dsh-bb-switch::before {
+    content: 'OFF'; position: absolute; right: 6px; font: 700 7.5px/22px var(--rl-f-ui); letter-spacing: .1em;
+  }
+  $S .dsh-bb-settings .dsh-bb-switch::after {
+    inset: 4px auto auto 4px; width: 14px; height: 14px; border-radius: 0; background: var(--rl-ink);
+  }
+  $S .dsh-bb-settings .dsh-bb-switch:checked { background: var(--rl-ink); color: var(--rl-paper-2); }
+  $S .dsh-bb-settings .dsh-bb-switch:checked::before { content: 'ON'; left: 7px; right: auto; }
+  $S .dsh-bb-settings .dsh-bb-switch:checked::after { transform: translateX(28px); background: var(--rl-lime); }
+}
+@container (width < 430px) {
+  $S .dsh-bb-settings .dsh-bb-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  $S .dsh-bb-settings .dsh-bb-health-body .dsh-bb-row:has(> button) > span:first-child { flex-basis: 100%; }
+  $S .dsh-bb-settings .dsh-bb-health-body .dsh-bb-row > button { flex: 1 1 auto; }
+  $S .dsh-bb-settings .dsh-bb-preset-btn { white-space: normal; }
+}

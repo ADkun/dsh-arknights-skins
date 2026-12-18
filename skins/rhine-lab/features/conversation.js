@@ -152,6 +152,67 @@ const TAB_EN = { 对话: 'CHAT', 轨迹: 'TRAJECTORY', 变更: 'CHANGES', 计划
 /* Session title → file number, remembered while the sidebar shows the row (a folded card hides it). */
 const fnoByTitle = new Map()
 
+/* DSH fits trigger menus to the window. Our taller header clips them at the
+   conversation scrollport instead. Observe only while a list is mounted. */
+function fitTriggerList(list) {
+  const card = list?.closest(sel('composer.card'))
+  const body = card?.closest(sel('conv.scrollBody'))
+  const draft = card && $1('composer.scroll', card)
+  if (!body || !draft) return
+  const menu = list.parentElement
+  const seat = card.closest(sel('conv.composerSeat'))
+  let frame = 0
+  let draftHeight = draft.clientHeight
+  let listHeight = list.clientHeight
+  // Only scroll the pane that shrank. Moving the transcript would shift the
+  // anchor, and scrolling on every fit would fight the user's wheel input.
+  const reveal = (pane, target) => {
+    if (!target) return
+    const rect = target.getBoundingClientRect()
+    const box = pane.getBoundingClientRect()
+    if (!rect.height) return
+    const bottom = box.bottom - (pane === draft ? 4 : 0)
+    if (rect.bottom > bottom) pane.scrollTop += Math.ceil(rect.bottom - bottom)
+    else if (rect.top < box.top) pane.scrollTop -= Math.ceil(box.top - rect.top)
+  }
+  const fit = () => {
+    frame = 0
+    if (!list.isConnected) return
+    if (draft.clientHeight < draftHeight) {
+      const selection = document.getSelection()
+      if (selection?.isCollapsed && selection.rangeCount && draft.contains(selection.anchorNode)) {
+        reveal(draft, selection.getRangeAt(0))
+      }
+    }
+    if (list.clientHeight < listHeight) reveal(list, list.querySelector('[aria-selected="true"]'))
+    draftHeight = draft.clientHeight
+    listHeight = list.clientHeight
+    const bounds = body.getBoundingClientRect()
+    const top = card.getBoundingClientRect().top
+    const menuInsets = menu.offsetHeight - list.offsetHeight
+    // 8px on either side of the menu. Let long drafts scroll internally
+    // before they crowd out the group heading and first two options.
+    const room = Math.floor(top - Math.max(0, bounds.top) - 16) - menuInsets
+    const fixed = card.offsetHeight - draft.offsetHeight
+    // Both the hero foot and the dock below an active card use about 32px.
+    const draftRoom = Math.floor(bounds.height) - fixed - 32 - 16 - menuInsets - 100
+    list.style.setProperty('--rl-list-room', Math.max(0, room) + 'px')
+    draft.style.setProperty('--rl-draft-room', Math.max(56, draftRoom) + 'px')
+  }
+  const scheduleFit = () => { if (!frame) frame = requestAnimationFrame(fit) }
+  const resize = new ResizeObserver(scheduleFit)
+  for (const box of [body, seat, card, menu, list, draft]) if (box) resize.observe(box)
+  body.addEventListener('scroll', scheduleFit, { passive: true })
+  fit()
+  return () => {
+    resize.disconnect()
+    body.removeEventListener('scroll', scheduleFit)
+    cancelAnimationFrame(frame)
+    list.style.removeProperty('--rl-list-room')
+    draft.style.removeProperty('--rl-draft-room')
+  }
+}
+
 feature('conversation', () => {
   /* ── Background ∞ ── */
   const bg = document.createElement('div')
@@ -247,10 +308,12 @@ feature('conversation', () => {
   }
 
   /* ── Sync: one pass on every batch of mutations ── */
-  let queued = false
+  let queued = 0
   let sideDirty = true
+  let triggerList = null
+  let stopFit
   function update() {
-    queued = false
+    queued = 0
     const col = frameEl()
     const side = $1('shell.sidebarCol') || document
     const root = $1('conv.root', col)
@@ -258,7 +321,9 @@ feature('conversation', () => {
     bg.classList.toggle('off', !root || Boolean($1('hero.root', root)) || !$1('chat.root', root))
     const running = Boolean($1('chat.running', col))
     let hasAction = false
+    let currentList = null
     for (const card of $all('composer.card', col)) {
+      currentList ??= card.querySelector('[data-trigger-menu] > [role="listbox"]')
       let run = running
       for (const btn of $all('composer.primary', card)) {
         const active = RUN_LABELS.has(btn.getAttribute('aria-label'))
@@ -266,6 +331,11 @@ feature('conversation', () => {
         if (active) run = hasAction = true
       }
       card.toggleAttribute('data-rl-run', run)
+    }
+    if (currentList !== triggerList) {
+      stopFit?.()
+      triggerList = currentList
+      stopFit = fitTriggerList(triggerList)
     }
     const next = sessionState(col, running || hasAction)
     if (next !== state) {
@@ -288,10 +358,7 @@ feature('conversation', () => {
     kick()
   }
   const schedule = () => {
-    if (!queued) {
-      queued = true
-      requestAnimationFrame(update)
-    }
+    if (!queued) queued = requestAnimationFrame(update)
   }
   /* Our own data-rl-* writes in the column must not wake the pass again; in the sidebar they are the
      file numbers (features/sidebar.js) the header reads. */
@@ -333,6 +400,8 @@ feature('conversation', () => {
 
   return () => {
     offStore()
+    cancelAnimationFrame(queued)
+    stopFit?.()
     mo.disconnect()
     moSide.disconnect()
     clearInterval(heartbeat)

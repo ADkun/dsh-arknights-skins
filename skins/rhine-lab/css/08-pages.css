@@ -21,10 +21,12 @@ $D :is(@@plugins.page, @@auto.page) {
 }
 $S [class~="V7pFBG_pageBar"]::before { background: var(--rl-ground); }
 
-$S [class~="V7pFBG_pageHeading"]::before { margin-top: 16px; }
+/* DSH measures both positions on one clone in the same frame. Even a 1ms reduced-motion
+   transition on flex order or padding would give it the starting geometry twice. */
+$S [data-plugin-bar][data-measuring], $S [data-plugin-bar][data-measuring] * { transition-property: none; }
 
 /* ── Heads: ▬ MODULE REGISTRY · 插件 / 插件 PLUGIN REGISTRY ── */
-$S [class~="V7pFBG_pageHeading"]::before, $S @@auto.heading::before {
+$S [class~="V7pFBG_pageHeading"] > @@plugins.title::before, $S @@auto.heading::before {
   display: block; margin-bottom: 10px; padding-left: 22px; content: 'MODULE REGISTRY \00B7  插件';
   font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink);
   background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 50% / 14px 3px no-repeat;
@@ -37,6 +39,8 @@ $S @@plugins.title::after, $S @@auto.heading > h1::after { margin-left: 14px; fo
 $S @@plugins.title::after { content: 'PLUGIN REGISTRY'; }
 $S @@auto.heading > h1::after { content: 'TASK SCHEDULE'; }
 $S [class~="V7pFBG_pageIntro"] { margin-top: 8px; color: var(--rl-ink-3); font-size: 12.5px; }
+$S @@btn.sm[class~="V7pFBG_infoButton"] { height: 20px; padding: 0; }
+$S @@btn.sm[class~="V7pFBG_addButton"] { height: 30px; }
 $S :is([class~="V7pFBG_addPrimary"], [class~="olCj9W_createPrimary"]) { height: 30px; padding: 0 14px; }
 $S :is([class~="V7pFBG_addMore"], [class~="olCj9W_createMore"]) { height: 30px; width: 32px; padding: 0; justify-content: center; box-shadow: inset 1px 0 0 var(--rl-ink-2); }
 /* Split buttons: no hover triangle (the pair reads as one control); the menu half keeps DSH's line chevron,
@@ -79,13 +83,39 @@ $S @@plugins.card[data-plugin-status="failed"] @@plugins.cardMain::after { conte
 $S [class~="V7pFBG_statusTag"] { border-radius: 0; }
 $S [class~="V7pFBG_versionTag"] { font: 600 8.5px/1 var(--rl-f-ui); letter-spacing: .06em; color: var(--rl-ink-3); background: none; }
 
-/* Installed / Discover (the custom-index plugin adds the second): the segmented bar, with EN micro labels. */
-$S [class~="V7pFBG_pageTabList"] { width: 320px; height: 32px; }
-$S [class~="V7pFBG_pageTabList"] @@tabs.tab { height: 32px; gap: 8px; font-size: 13px; font-weight: 600; }
-$S [class~="V7pFBG_pageTabList"] @@tabs.tab::after { font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-4); }
-$S [class~="V7pFBG_pageTabList"] @@tabs.tab[aria-selected="true"]::after { color: rgba(242,240,236,.55); }
-$S [class~="V7pFBG_pageTabList"] @@tabs.tab[id$="-installed"]::after { content: 'INSTALLED'; }
-$S [class~="V7pFBG_pageTabList"] @@tabs.tab[id$="-discover"]::after { content: 'DISCOVER'; }
+/* DSH measures two header layouts and slides an equal-width indicator. Let the longest
+   label size every track, including tabs contributed after the page has mounted. */
+$S [data-plugin-header-part="tabs"] { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+$S [class~="V7pFBG_pageTabList"] { flex: none; width: max-content; height: 32px; }
+$S [class~="V7pFBG_pageTabList"] @@tabs.tab {
+  height: 32px; padding-inline: 16px; gap: 8px; white-space: nowrap; font-size: 13px; font-weight: 600;
+}
+/* The measuring copy strips ids but retains aria-controls. Keep captions on both copies
+   as a set, only when the compact bar has room for the toolbar. */
+@container (width >= 700px) {
+  $S [class~="V7pFBG_pageTabList"]:lang(zh):not(:has(> [role="tab"]:not(
+    [aria-controls$="-installed-panel"], [aria-controls$="-discover-panel"], [aria-controls$="-connectors-panel"]
+  ))) {
+    --rl-installed: 'INSTALLED';
+    --rl-discover: 'DISCOVER';
+    --rl-connectors: 'CONNECTORS';
+  }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab::after {
+    font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
+  }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab[aria-selected="true"]::after { color: inherit; opacity: .72; }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab[aria-controls$="-installed-panel"]::after { content: var(--rl-installed) / ''; }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab[aria-controls$="-discover-panel"]::after { content: var(--rl-discover) / ''; }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab[aria-controls$="-connectors-panel"]::after { content: var(--rl-connectors) / ''; }
+}
+@container (width < 600px) {
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab { padding-inline: 8px; }
+  $S @@btn.sm:is([class~="V7pFBG_addButton"], [class~="V7pFBG_addPrimary"]) { padding-inline: 0; }
+}
+@container (width < 300px) {
+  $S @@plugins.title::after { content: none; }
+  $S [class~="V7pFBG_pageTabList"] @@tabs.tab { padding-inline: 5px; }
+}
 
 /* ── Automation: filter tabs as one segmented bar; rows are sheets; the selected one an ink band ── */
 $S [class~="olCj9W_filterTabs"] { gap: 0; box-shadow: inset 0 0 0 1px var(--rl-ink); }

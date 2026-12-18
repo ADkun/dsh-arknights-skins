@@ -1,6 +1,6 @@
 {
   "name": "dsh-arknights-skins",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Arknights faction skins for DeepSeek Harness (DSH). Unofficial fan work. Included so far: Rhine Lab · RHINE OS.",
   "keywords": [
     "dsh-plugin",
@@ -72,6 +72,19 @@
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "catalog": {
+      "category": "theme",
+      "summary": {
+        "en": "RHINE OS is an unofficial Arknights Rhine Lab theme with an interactive 3D home emblem, dossier-style chats, light and dark palettes, and reduced motion.",
+        "zh": "明日方舟 · 莱茵生命 RHINE OS 非官方主题。首页的立体 ∞ 随指针改变光影，进入会话后融入档案式对话背景。支持明暗主题与减弱动效。"
+      },
+      "capabilities": [
+        "webserver/index-inject",
+        "client-ui-layout",
+        "client-ui-settings",
+        "client-ui-conversation"
       ]
     }
   }

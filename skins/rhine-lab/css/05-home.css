@@ -71,8 +71,18 @@ $S [class~="WOwLGG_workspaceLabel"]::before { content: 'WORKSPACE'; }
 $S [class~="m2hUqa_seatLabel"]::before { content: 'PRESET'; }
 $S :is(@@hero.workspace, @@preset.seat):is(:hover, [aria-expanded="true"]) :is([class~="WOwLGG_workspaceLabel"], [class~="m2hUqa_seatLabel"])::before { color: var(--rl-ink-4); }
 
+/* This stack has an explicit width. Query the column, not the window, so a split view works too. */
+$S [class~="an3WzG_composerHero"] { container: rl-home / inline-size; }
+@container rl-home (max-width: 480px) {
+  $S @@hero.workspaceRow { gap: 8px; padding-inline: var(--dsh-composer-side-clearance, 16px); }
+  $S @@hero.workspaceRow :is([class~="WOwLGG_workspaceLabel"], [class~="m2hUqa_seatLabel"])::before { display: none; }
+  $S @@hero.workspace { min-width: 0; max-width: 50%; }
+  $S @@preset.seat { min-width: 0; }
+}
+
 /* The home composer: a step greyer than the session one, and it opens after the title. */
-$S @@composer.hero { margin-top: 6px; animation: rl-open-down .45s var(--rl-ease-io) .85s both; }
+/* Release the clip after the reveal. The @ and / lists extend above this box. */
+$S @@composer.hero { margin-top: 6px; animation: rl-open-down .45s var(--rl-ease-io) .85s backwards; }
 @keyframes rl-open-down { from { clip-path: inset(0 0 100% 0) } to { clip-path: inset(-12px -12px -40px) } }
 $S @@composer.hero @@composer.card { background: #F1F0ED; }
 $D @@composer.hero @@composer.card { background: var(--rl-sheet); }

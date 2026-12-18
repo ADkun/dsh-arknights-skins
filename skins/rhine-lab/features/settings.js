@@ -15,6 +15,8 @@ const SECTION_META = {
   Models: ['MO', 'DL', 'MODELS SECTION'],
   'Agent 预设': ['AG', 'NT', 'AGENT PRESETS'],
   'Agent presets': ['AG', 'NT', 'AGENT PRESETS'],
+  浏览器: ['BR', 'WS', 'BROWSER SECTION', '浏览器引擎、侧栏桥接与智能体权限'],
+  Browser: ['BR', 'WS', 'BROWSER SECTION', 'Browser engine, sidebar bridge and agent permissions'],
   主题皮肤: ['SK', 'IN', 'SKIN SECTION', '明日方舟阵营皮肤 · 本插件'],
   'Theme Skins': ['SK', 'IN', 'SKIN SECTION', 'Arknights faction skins · this plugin'],
 }
@@ -45,6 +47,46 @@ feature('settings', () => {
     }
   }
 
+  // Browser dropdowns are absolute children of a scrollable settings column.
+  // Measure the open menu only. Never move the button or steal keyboard focus.
+  let menu = null
+  let menuHost = null
+  function fitMenu() {
+    if (!menu?.isConnected) return
+    const host = menuHost
+    const trigger = menu.parentElement?.querySelector('.dsh-bb-dd-btn')
+    if (!host || !trigger) return
+    const frame = host.getBoundingClientRect()
+    const button = trigger.getBoundingClientRect()
+    const below = Math.min(innerHeight, frame.bottom) - button.bottom - 8
+    const above = button.top - Math.max(0, frame.top) - 8
+    const flip = below < menu.scrollHeight + 2 && above > below
+    menu.toggleAttribute('data-rl-above', flip)
+    menu.style.setProperty('--rl-dd-room', Math.max(0, Math.floor(flip ? above : below)) + 'px')
+    const row = menu.querySelector('[data-active="true"]')
+    if (row) {
+      const delta = row.offsetTop - menu.scrollTop
+      if (delta < 0) menu.scrollTop += delta
+      else if (delta + row.offsetHeight > menu.clientHeight) menu.scrollTop += delta + row.offsetHeight - menu.clientHeight
+    }
+  }
+  const menuObserver = new MutationObserver(fitMenu)
+  function watchMenu(next) {
+    if (menu !== next) {
+      menuObserver.disconnect()
+      menu?.removeAttribute('data-rl-above')
+      menu?.style.removeProperty('--rl-dd-room')
+      menuHost?.removeEventListener('scroll', fitMenu)
+      menuHost = next?.closest(sel('settings.options')) || null
+      menu = next
+      if (menu) {
+        menuObserver.observe(menu, { subtree: true, attributes: true, attributeFilter: ['data-active'] })
+        menuHost?.addEventListener('scroll', fitMenu, { passive: true })
+      }
+    }
+    fitMenu()
+  }
+
   function decorate() {
     queued = false
     if (typing < 0) return
@@ -57,6 +99,7 @@ feature('settings', () => {
       lastLabel = ''
       if (panel) panelMo.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-current'] })
     }
+    watchMenu(panel?.querySelector('.dsh-bb-settings .dsh-bb-dd-list') || null)
     if (!panel) return
     const cells = $all('settings.navCell', panel)
     let index = 0
@@ -156,6 +199,7 @@ feature('settings', () => {
     bodyMo.disconnect()
     panelMo.disconnect()
     window.removeEventListener('resize', schedule)
+    watchMenu(null)
     typing = -1
     document.querySelectorAll('[data-rl-heading]').forEach(n => n.removeAttribute('data-rl-heading'))
     document.querySelectorAll('.rl-sblock, .rl-xfoot').forEach((n) => n.remove())

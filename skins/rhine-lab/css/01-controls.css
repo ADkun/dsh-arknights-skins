@@ -40,23 +40,24 @@ $S @@btn.toolbar { background: rgba(10, 9, 8, .62); color: #F2F0EC; }
 $S @@btn.toolbar::before { background: #0A0908; }
 
 /* ── Switch ── square; on = ink wipe + lime knob. */
+/* Team mode uses a static switch with ::after spanning the clickable row.
+   Keep the paint inside the button's grid and leave that hit target to DSH. */
 $S @@switch {
-  width: 50px; height: 22px; padding: 0; border-radius: 0; isolation: isolate;
-  background: transparent; box-shadow: inset 0 0 0 1px var(--rl-ink);
+  display: inline-grid; align-items: center; grid-template-columns: 1fr;
+  width: 50px; height: 22px; padding: 0; border-radius: 0;
+  background: linear-gradient(var(--rl-ink), var(--rl-ink)) left center / 0% 100% no-repeat;
+  box-shadow: inset 0 0 0 1px var(--rl-ink); transition: background-size .16s var(--rl-snap);
 }
-$S @@switch[aria-checked="true"] { background: transparent; }
+$S @@switch[aria-checked="true"] { background-size: 100% 100%; }
 $S @@switch::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rl-ink);
-  clip-path: inset(0 100% 0 0); transition: clip-path .16s var(--rl-snap);
+  content: 'OFF'; grid-area: 1 / 1; justify-self: end; margin-right: 6px;
+  font: 700 7.5px/1 var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
 }
-$S @@switch::after {
-  content: 'OFF'; position: absolute; right: 6px; top: 0;
-  font: 700 7.5px/22px var(--rl-f-ui); letter-spacing: .1em; color: var(--rl-ink-3);
+$S @@switch[aria-checked="true"]::before {
+  content: 'ON'; justify-self: start; margin: 0 0 0 7px; color: var(--rl-paper-2);
 }
-$S @@switch[aria-checked="true"]::before { clip-path: inset(0); }
-$S @@switch[aria-checked="true"]::after { content: 'ON'; right: auto; left: 7px; color: var(--rl-paper-2); }
 $S @@switch @@switch.thumb {
-  position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 0;
+  grid-area: 1 / 1; justify-self: start; margin-left: 4px; width: 14px; height: 14px; border-radius: 0;
   background: var(--rl-ink); transform: none;
   transition: transform .18s var(--rl-snap), background-color 0s linear 80ms;
 }
@@ -198,6 +199,25 @@ $S @@menu.selectedFill::after, $S @@menu.selected::after {
   content: ''; order: -1; width: 6px; height: 6px; flex: none; background: var(--rl-lime); margin-right: -2px;
 }
 $S @@menu.check { color: inherit; }
+
+/* PresetPicker owns both text colours. Switch the full row and its text together:
+   a wipe behind several lines leaves half the copy on the wrong surface. */
+$S @@menu.surface:has([class~="_1k1NUG_item"]) {
+  background: var(--rl-glass-fill), color-mix(in srgb, var(--rl-sheet) 50%, transparent);
+}
+$D @@menu.item [class~="_1k1NUG_itemDesc"] { color: var(--rl-ink-2); }
+$S @@menu.item:has([class~="_1k1NUG_item"]) {
+  padding: 6px 10px 7px 21px; transition-property: none;
+}
+$S @@menu.item:has([class~="_1k1NUG_item"])::before { transition-property: none; }
+$S @@menu.item [class~="_1k1NUG_itemName"] { color: inherit; }
+$S @@menu.item:is(:hover, :focus-visible):not(:disabled) [class~="_1k1NUG_itemDesc"] {
+  color: color-mix(in srgb, currentColor 84%, var(--rl-ink));
+}
+/* Reserve the same gutter on every row. Only the saved choice gets the mark and check. */
+$S @@menu.selected:has([class~="_1k1NUG_item"])::after { position: absolute; left: 7px; top: 13px; }
+$S @@menu.item:has([class~="_1k1NUG_item"]) @@menu.check { align-self: flex-start; margin-top: 3px; }
+
 $S @@menu.danger, $S @@menu.danger @@menu.itemIcon { color: var(--rl-ink); }
 $S @@menu.danger::after { content: ''; order: -1; width: 6px; height: 6px; flex: none; background: var(--rl-orange); margin-right: -2px; }
 $S @@menu.danger:hover:not(:disabled) { background: transparent; }
@@ -282,8 +302,24 @@ $S @@toast.icon[class~="IeL-4W_success"] { background: var(--rl-ink); color: var
 $S @@toast.icon svg { width: 13px; height: 13px; }
 $S @@toast.action { color: var(--rl-ink); font-weight: 600; text-decoration: underline 1px; text-underline-offset: 3px; }
 
-/* ── HoverCard ── compact cards are hard-coded #2C2C2E in DSH; make them ink tags. */
-$S @@hovercard:not([class~="KGxpjW_preview"]):not([class~="KGxpjW_media"]) { border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2); }
+/* ── HoverCard ── short hints use ink. PanelDetails draws its own text, icons and
+   status colours for a theme-following surface, so give it a frosted sheet. */
+$S @@hovercard:not([class~="KGxpjW_preview"], [class~="KGxpjW_media"], :has(> [data-session-panel-details])) {
+  border-radius: 0; background: var(--rl-ink); color: var(--rl-paper-2);
+}
+$S @@hovercard:has(> [data-session-panel-details]) {
+  border-radius: 0; color: var(--rl-ink);
+  background: linear-gradient(116deg, rgba(255,255,255,.5), transparent 54%),
+    var(--rl-glass-fill), color-mix(in srgb, var(--rl-sheet) 62%, transparent);
+  backdrop-filter: var(--rl-glass-blur);
+  box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
+}
+$S [data-session-panel-details] > [class$="_title"] { font-weight: 600; }
+$D @@hovercard:has(> [data-session-panel-details]) {
+  background: linear-gradient(116deg, rgba(255,255,255,.045), transparent 42%),
+    var(--rl-glass-fill), color-mix(in srgb, var(--rl-sheet) 88%, transparent);
+  --dsw-alias-label-tertiary: color-mix(in srgb, var(--rl-ink-2) 72%, var(--rl-ink-3));
+}
 $S @@hovercard[class~="KGxpjW_preview"], $S @@hovercard[class~="KGxpjW_media"] {
   border-radius: 0; box-shadow: var(--rl-glass-rim), var(--rl-glass-shadow);
 }

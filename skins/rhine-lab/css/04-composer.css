@@ -18,21 +18,26 @@ $S @@composer.card::after {
   transition: opacity var(--rl-t-fast) linear, transform .32s var(--rl-ease);
 }
 $S @@composer.card:focus-within::after { opacity: 1; transform: none; }
-/* The tag line sits on the (zero-height) overlay anchor at the top of the card. */
-$S @@composer.anchor { position: relative; }
+/* Keep DSH's absolute overlay at the card edge. Reserve the old 12px flex gap
+   in the padding so the label and the first line of the draft stay put. */
+$S @@composer.card:has(> @@composer.anchor) { padding-top: 34px; }
 $S @@composer.anchor::before {
-  content: 'INPUT \00B7  READY'; position: absolute; left: 18px; top: -13px; padding-left: 13px;
+  content: 'INPUT \00B7  READY'; position: absolute; left: 18px; top: 9px; padding-left: 13px;
   font: 700 8.5px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3); white-space: nowrap;
   background: linear-gradient(var(--rl-ink), var(--rl-ink)) 0 50% / 6px 6px no-repeat;
 }
 $S @@composer.card:focus-within @@composer.anchor::before { background-image: linear-gradient(var(--rl-lime), var(--rl-lime)); }
+/* With no workspace the entire input card opens a picker and cannot accept text. */
+$S @@composer.card[class~="GRgSLq_cardWorkspaceTrigger"] @@composer.anchor::before {
+  content: 'SELECT \00B7  WORKSPACE'; background-image: linear-gradient(var(--rl-orange), var(--rl-orange));
+}
 /* data-rl-run: running session or active stop, queue or steer action (features/conversation.js). */
 $S @@composer.card[data-rl-run] @@composer.anchor::before {
   content: 'INPUT \00B7  RUNNING'; color: var(--rl-ink);
   background-image: linear-gradient(var(--rl-lime), var(--rl-lime)); animation: rl-blink-bg 1.1s steps(2, jump-none) infinite;
 }
 /* Running: the PV PROCESSING bar along the top edge. */
-$S @@composer.anchor::after { content: ''; position: absolute; left: 4px; right: 1px; top: -21px; height: 2px; overflow: hidden; opacity: 0; transition: opacity var(--rl-t) linear; }
+$S @@composer.anchor::after { content: ''; position: absolute; left: 4px; right: 1px; top: 1px; height: 2px; overflow: hidden; opacity: 0; transition: opacity var(--rl-t) linear; }
 /* The segment is the pseudo itself (28% of the strip), moved by transform so the compositor runs it while the
    main thread streams the reply: it grows out of the left end, travels, and shrinks into the right end (scaled
    from its left edge; the exit's translate keeps the right edge on the strip's end). Strip = 100% - 5px. */
@@ -45,6 +50,21 @@ $S @@composer.card[data-rl-run] @@composer.anchor::after {
   18% { transform: translateX(0) scaleX(1); animation-timing-function: linear }
   82% { transform: translateX(257.1%) scaleX(1); animation-timing-function: cubic-bezier(0, 0, .5, 1) }
   100% { transform: translateX(357.1%) scaleX(0) }
+}
+
+/* A trigger can open before the boot or home reveal has finished. */
+$S :is(@@composer.hero, @@composer.card):has([data-trigger-menu]) { clip-path: none !important; }
+$S @@composer.anchor [data-trigger-menu] {
+  bottom: calc(100% + 8px); animation-name: rl-rise-in;
+  background: var(--rl-glass-fill), color-mix(in srgb, var(--rl-sheet) 58%, transparent);
+}
+/* DSH still sizes the shell. Only its scrolling list shrinks below the real
+   header, so folder breadcrumbs remain pinned and short results stay compact. */
+$S @@composer.anchor [data-trigger-menu] > [role="listbox"] {
+  max-height: var(--rl-list-room, none); scroll-padding-bottom: 16px; /* bottom overflow fade */
+}
+$S @@composer.card:has([data-trigger-menu]) @@composer.scroll {
+  max-height: min(var(--dsh-composer-text-max-height, 336px), var(--rl-draft-room, 336px));
 }
 
 /* Editor */
@@ -78,7 +98,10 @@ $S :is(@@permission.trigger, @@model.trigger)::after {
 $S :is(@@permission.trigger, @@model.trigger):is(:hover, [aria-expanded="true"]) { background: transparent; color: var(--rl-paper-2); }
 $S :is(@@permission.trigger, @@model.trigger):is(:hover, [aria-expanded="true"])::after { transform: none; }
 $S :is(@@permission.trigger, @@model.trigger) svg { color: inherit; }
-$S [class~="_86kJGG_triggerIcon"] { display: none; }
+/* Match the host's label cutoff on the input row, including when a panel is open. */
+@container (width > 460px) {
+  $S [class~="_86kJGG_triggerIcon"] { display: none; }
+}
 $S [class~="_86kJGG_triggerLabel"]::after, $S [class~="_9r0rkG_triggerLabel"][data-rl-en]::after {
   margin-left: 7px; font: 700 8px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-3); transition: color var(--rl-t) var(--rl-ease);
 }
@@ -107,7 +130,7 @@ $S @@stats.pill, $S @@context.trigger {
 }
 $S @@stats.pill:hover, $S @@context.trigger:hover, $S @@stats.pill[aria-expanded="true"] { background: transparent; color: var(--rl-ink); }
 $S [data-composer-stat="activity"] @@stats.pill::before, $S [data-composer-stat="usage"] @@stats.pill::before, $S @@context.trigger::before {
-  margin-right: 7px; font: 700 8px/1 var(--rl-f-ui); letter-spacing: .12em; color: var(--rl-ink-4);
+  margin-right: 5px; font: 700 9px/1 var(--rl-f-ui); letter-spacing: .08em; color: var(--rl-ink-3);
 }
 $S [data-composer-stat="activity"] @@stats.pill::before { content: 'ACT'; }
 $S [data-composer-stat="usage"] @@stats.pill::before { content: 'USE'; }

@@ -12,7 +12,15 @@ $S [class~="m2i3Fa_card"], $S [class~="olCj9W_recommendation"] {
   border-radius: 0; border: 1px solid var(--rl-ink-5); background: var(--rl-sheet); color: var(--rl-ink);
 }
 $S [class~="jrmgQW_rowCardOpen"], $S [class~="m2i3Fa_cardOpen"] { border-color: var(--rl-ink); }
-$S [class~="olCj9W_recommendation"]:hover, $S [class~="m2i3Fa_card"]:hover { border-color: var(--rl-ink); box-shadow: inset 3px 0 var(--rl-lime); }
+/* Each recommendation is a full button. Keep all three lines within its hit area. */
+$S @@btn[class~="olCj9W_recommendation"] { height: auto; padding: 12px; gap: 12px; font-weight: 400; }
+$S @@btn[class~="olCj9W_recommendation"]:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--rl-ink); color: var(--rl-paper-2);
+}
+$S @@btn[class~="olCj9W_recommendation"]:focus-visible:not(:disabled)::before { transform: scaleX(1); }
+$S @@btn[class~="olCj9W_recommendation"]:is(:hover, :focus-visible):not(:disabled)
+  :is([class~="olCj9W_recommendationDescription"], [class~="olCj9W_recommendationWhen"]) { color: inherit; }
+$S [class~="olCj9W_recommendation"]:is(:hover, :focus-visible), $S [class~="m2i3Fa_card"]:hover { border-color: var(--rl-ink); box-shadow: inset 3px 0 var(--rl-lime); }
 $S [class~="olCj9W_recommendationTitle"], $S [class~="m2i3Fa_sectionTitle"] { font-weight: 700; }
 $S [class~="olCj9W_recommendationWhen"] { font-family: var(--rl-f-code); }
 $S [class~="V7pFBG_failure"], $S [class~="m2i3Fa_failure"] { border-radius: 0; border-inline-start: 4px solid var(--rl-orange); }

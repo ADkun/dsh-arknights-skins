@@ -65,16 +65,29 @@
 
 ## 安装
 
-本版适配 DSH `^0.3.0-rc.2`。测试环境为 Windows 上的 DSH Web 0.3.0-rc.2。桌面应用使用 `desktop` 配置，Web 使用 `web`。只执行对应的一条命令。桌面版请先启动一次完成初始化，再完全退出应用后执行安装命令。
+本版适配 DSH `^0.3.0-rc.2`。本轮在 Windows 上使用 DSH Web 0.3.0-rc.4 测试，桌面专属功能另行验证。桌面应用使用 `desktop` 配置，Web 使用 `web`。只执行对应的一条命令。桌面版请先启动一次完成初始化，再完全退出应用后执行安装命令。
 
-下载 [`dsh-arknights-skins-0.3.2.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.2/dsh-arknights-skins-0.3.2.tgz)，在下载目录打开终端。源码使用者可先在仓库根目录用 Node.js 20 或更高版本执行 `npm pack`，生成同名安装包。
+已有同名插件时请先备份并核对安装来源，选择与原来源一致的方式。
+
+### 从 npm 安装或更新
 
 ```sh
-dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.2.tgz
-dsh plugin --profile web add ./dsh-arknights-skins-0.3.2.tgz
+dsh plugin --profile desktop add dsh-arknights-skins@0.3.3
+dsh plugin --profile web add dsh-arknights-skins@0.3.3
 ```
 
-重启目标应用，在插件页确认「明日方舟主题皮肤」已启用。通过本地包安装时请保留包文件。若已从其他来源安装同名插件，先备份并核对原有安装来源。
+### 使用本地安装包
+
+下载 [`dsh-arknights-skins-0.3.3.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.3/dsh-arknights-skins-0.3.3.tgz)，在下载目录打开终端。源码使用者可先在仓库根目录用 Node.js 20 或更高版本执行 `npm pack`，生成同名安装包。
+
+```sh
+dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.3.tgz
+dsh plugin --profile web add ./dsh-arknights-skins-0.3.3.tgz
+```
+
+### 安装后
+
+重启目标应用，在插件页确认「明日方舟主题皮肤」已启用。通过本地包安装时请保留包文件。
 
 ### 权限与数据
 

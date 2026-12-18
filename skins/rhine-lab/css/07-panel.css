@@ -4,6 +4,10 @@
 
 /* World art under the glass: soft glows and one thick ∞, only in the panel column. */
 $S @@shell.rightbarCol { position: relative; isolation: isolate; }
+/* The isolated glass layer otherwise traps the fullscreen dock behind the sidebar
+   (2) and its cursor (25). Match DockKit's fullscreen layer, below floating tools. */
+$S @@shell.frame[data-rightbar-fullscreen] > @@shell.rightbarCol { z-index: 40; }
+$S @@shell.frame[data-rightbar-fullscreen] > .rl-sbx { display: none; }
 $S @@shell.rightbarCol::before {
   content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
@@ -51,6 +55,18 @@ $D @@dock.tab:not(@@dock.tabActive):hover { background: rgba(255,255,255,.06); }
 $S @@dock.tabActive { color: var(--rl-paper-2); background: transparent; }
 $S @@dock.tabActive::before { clip-path: inset(0); }
 $S @@dock.tabActive * { color: inherit; }
+/* Keep the full label when it fits and reserve space for a close button.
+   The host fades the last 30px even for a short name. */
+$S @@dock.tab:has(> @@dock.tabClose) { min-width: 74px; padding-right: 26px; }
+$S @@dock.tab:has(> @@dock.tabClose) @@dock.tabTitle {
+  mask-image: linear-gradient(to right, black calc(100% - 8px), transparent);
+}
+$S @@dock.tab:has(> @@dock.tabClose) @@dock.tabTitle:has([data-plugin="@deepseek-ai/dsh-client-ui-sidebar-documentpreview"]) {
+  display: block; text-overflow: ellipsis; mask-image: none;
+}
+$S @@dock.tabTitle [data-plugin="@deepseek-ai/dsh-client-ui-sidebar-documentpreview"] svg {
+  display: inline-block; vertical-align: middle; margin-right: 5px;
+}
 $S @@dock.tabClose { border-radius: 0; color: inherit; }
 $S @@dock.tabClose:hover { background: var(--rl-paper-2); color: var(--rl-ink); }
 /* Strip tools: framed 26px squares (1px ink), ink fill on hover. */
