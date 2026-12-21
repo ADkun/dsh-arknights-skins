@@ -267,7 +267,13 @@ const rehash = (() => {
     }
     return changed
   }
-  window.__rhineClasses = () => Object.keys(snapshot()).sort().join('\n')
-  window.__rhineStyles = () => JSON.stringify(snapshot())
-  return { run, css: () => splitSubjectIs(toClassSelectors(applyRenames(SKIN_CSS, plan.renames))), state: () => plan, revision: () => revision }
+  const classes = () => Object.keys(snapshot()).sort().join('\n')
+  const styles = () => JSON.stringify(snapshot())
+  window.__rhineClasses = classes
+  window.__rhineStyles = styles
+  function dispose() {
+    if (window.__rhineClasses === classes) delete window.__rhineClasses
+    if (window.__rhineStyles === styles) delete window.__rhineStyles
+  }
+  return { dispose, run, css: () => splitSubjectIs(toClassSelectors(applyRenames(SKIN_CSS, plan.renames))), state: () => plan, revision: () => revision }
 })()

@@ -87,7 +87,7 @@ const selfCheck = (() => {
     let idle = 0
     /* A slice every few seconds, at most ~6ms each: a full pass takes a while, which is fine for a diagnostic. */
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && !idle) idle = requestIdleCallback((d) => ((idle = 0), slice(d)), { timeout: 10000 })
+      if (document.visibilityState === 'visible' && !idle) idle = window.requestIdleCallback((d) => ((idle = 0), slice(d)), { timeout: 10000 })
     }, 3000)
     window.__rhineSelfCheck = (fresh = false) => {
       if (fresh) { reset(); run() }
@@ -96,7 +96,7 @@ const selfCheck = (() => {
     }
     return () => {
       clearInterval(timer)
-      if (idle) cancelIdleCallback(idle)
+      if (idle) window.cancelIdleCallback(idle)
       delete window.__rhineSelfCheck
     }
   }

@@ -112,8 +112,7 @@ feature('pages', () => {
   }
   const schedule = () => {
     if (!queued) {
-      queued = true
-      requestAnimationFrame(annotate)
+      queued = requestAnimationFrame(annotate)
     }
   }
   const mo = new MutationObserver((records) => {
@@ -137,8 +136,13 @@ feature('pages', () => {
     moTasks.disconnect()
     ro.disconnect()
     clearInterval(heartbeat)
+    if (queued) cancelAnimationFrame(queued)
     clearInterval(clock)
     document.querySelectorAll('.rl-empty-art').forEach((n) => n.remove())
+    for (const title of $all('plugins.groupTitle')) {
+      delete title.dataset.rlEn
+      delete title.dataset.rlCount
+    }
     for (const n of document.querySelectorAll('[data-rl-next]')) delete n.dataset.rlNext
     for (const n of document.querySelectorAll('[data-rl-label]')) delete n.dataset.rlLabel
   }

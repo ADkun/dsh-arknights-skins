@@ -58,7 +58,7 @@ feature('settings', () => {
     if (!host || !trigger) return
     const frame = host.getBoundingClientRect()
     const button = trigger.getBoundingClientRect()
-    const below = Math.min(innerHeight, frame.bottom) - button.bottom - 8
+    const below = Math.min(window.innerHeight, frame.bottom) - button.bottom - 8
     const above = button.top - Math.max(0, frame.top) - 8
     const flip = below < menu.scrollHeight + 2 && above > below
     menu.toggleAttribute('data-rl-above', flip)
@@ -201,6 +201,11 @@ feature('settings', () => {
     window.removeEventListener('resize', schedule)
     watchMenu(null)
     typing = -1
+    if (panel) {
+      panel.style.removeProperty('--rl-nav-y')
+      for (const cell of $all('settings.navCell', panel)) delete cell.dataset.rlCode
+      $1('settings.header', panel)?.removeAttribute('data-rl-fno')
+    }
     document.querySelectorAll('[data-rl-heading]').forEach(n => n.removeAttribute('data-rl-heading'))
     document.querySelectorAll('.rl-sblock, .rl-xfoot').forEach((n) => n.remove())
   }

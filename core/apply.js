@@ -1,41 +1,27 @@
-/* Plugin entry: token layer, stylesheet, body marker, features, slots and the settings section. */
-/* Run fn(active) now and on every store change; fn returns a disposer for the active phase. */
-/* Every active phase of this copy of the module, so a newer copy can shut it down (see apply()). */
-const LIVE = new Set()
-function whileActive(ctx, label, start) {
-  ctx.effect(() => {
-    let stop = null
-    const sync = () => {
-      if (isActive() && !stop) stop = start() || (() => {})
-      else if (!isActive() && stop) {
-        stop()
-        stop = null
-      }
-    }
-    sync()
-    const off = store.subscribe(sync)
-    const kill = () => {
-      LIVE.delete(kill)
-      off()
-      if (stop) stop()
+/* Document effects live until Cordis disposal or a renderer remount.
+   Theme changes only stop and restart the currently active features. */
+function whileActive(start) {
+  let stop = null
+  const sync = () => {
+    if (isActive() && !stop) stop = start() || (() => {})
+    else if (!isActive() && stop) {
+      stop()
       stop = null
     }
-    LIVE.add(kill)
-    return kill
-  }, label)
+  }
+  sync()
+  const off = store.subscribe(sync)
+  return () => {
+    off()
+    stop?.()
+    stop = null
+  }
 }
 
-function apply(ctx) {
-  /* A live reload can bring a new copy of this module up before (or without) disposing the old one, whose
-     observers would keep placing their own overlay nodes (two sidebar edge lines). The newest copy shuts
-     every older one down first; a properly disposed copy has nothing left to stop. */
-  try {
-    window.__rhineKill?.()
-  } catch (err) {
-    console.error('[rhine-os] stopping the previous copy failed', err)
-  }
-  window.__rhineKill = () => [...LIVE].forEach((kill) => kill())
-  ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'rhine-os: dictionaries')
+function* attach(ctx) {
+  yield ambient.dispose
+  yield rehash.dispose
+  yield ctx.locale.register(NS, { zh: ZH, en: EN })
   const t = ctx.locale.bind(NS)
   const theme = ctx.theme
 
@@ -51,7 +37,7 @@ function apply(ctx) {
   }
 
   /* Tokens, stylesheet and the body marker. */
-  whileActive(ctx, 'rhine-os: skin layer', () => {
+  yield whileActive(() => {
     const offFonts = installStyle('rhine-os/fonts', FONT_CSS)
     /* Hash re-resolution (core/resolve.js): now, and again when DSH adds stylesheets. */
     rehash.run()
@@ -124,7 +110,7 @@ function apply(ctx) {
   })
 
   /* Page scripts and the selector self-check. */
-  whileActive(ctx, 'rhine-os: features', () => {
+  yield whileActive(() => {
     const stops = [selfCheck.start()]
     const skin = activeSkin()
     for (const f of FEATURES) {
@@ -148,7 +134,7 @@ function apply(ctx) {
   })
 
   /* Slot occupants (brand pieces etc.) mount only while the skin and its decoration are on. */
-  ctx.effect(() => {
+  yield ctx.effect(() => {
     let disposers = []
     let mounted = false
     const sync = () => {
@@ -170,9 +156,9 @@ function apply(ctx) {
   }, 'rhine-os: slots')
 
   /* The settings page's own sheet stays on even while the skin is off. */
-  ctx.effect(() => installStyle('rhine-os/page', FONT_CSS + PAGE_CSS), 'rhine-os: settings page style')
+  yield installStyle('rhine-os/page', FONT_CSS + PAGE_CSS)
 
-  ctx.slots.inject('settings.section', () =>
+  yield ctx.slots.inject('settings.section', () =>
     ctx.slots.register(
       { name: 'settings.section', id: 'arknights-skins', order: 70, label: () => t('nav'), locale: NS, inject: () => ({ t, api }) },
       SettingsPage,

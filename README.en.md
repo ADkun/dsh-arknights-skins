@@ -65,6 +65,8 @@ The whole interface is redrawn in the visual language of the Rhine Lab film: war
 
 ## Install
 
+This skin applies to the entire DSH interface. Enable one global theme at a time to avoid conflicting colors and layouts. By default, the intro replaces the DSH loading screen and may overlap with other startup animations. Press Esc to skip it or turn it off in Settings → Theme Skins → Boot sequence.
+
 Targets DSH `^0.3.0-rc.2`. Tested with DSH Web 0.3.0-rc.4 on Windows. Desktop-specific features require separate verification. Use only the command for your profile. For desktop, launch the app once to initialize it and quit it completely before installing.
 
 Back up any existing installation and use the same source when updating.
@@ -72,17 +74,17 @@ Back up any existing installation and use the same source when updating.
 ### Install or update from npm
 
 ```sh
-dsh plugin --profile desktop add dsh-arknights-skins@0.3.3
-dsh plugin --profile web add dsh-arknights-skins@0.3.3
+dsh plugin --profile desktop add dsh-arknights-skins@0.3.4
+dsh plugin --profile web add dsh-arknights-skins@0.3.4
 ```
 
 ### Install from a local archive
 
-Download [`dsh-arknights-skins-0.3.3.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.3/dsh-arknights-skins-0.3.3.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. Run the matching command from the download directory.
+Download [`dsh-arknights-skins-0.3.4.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.4/dsh-arknights-skins-0.3.4.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. Run the matching command from the download directory.
 
 ```sh
-dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.3.tgz
-dsh plugin --profile web add ./dsh-arknights-skins-0.3.3.tgz
+dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.4.tgz
+dsh plugin --profile web add ./dsh-arknights-skins-0.3.4.tgz
 ```
 
 ### After installation
@@ -91,7 +93,7 @@ Restart the target application and check the plugin is enabled. Keep the archive
 
 ### Permissions and data
 
-The host reads bundled fonts, scripts and styles to inject the boot animation. The client uses page elements, including session titles and workspace names, for layout and transitions. Preferences stay in local storage. The plugin needs no API key, sends no conversation data to external services and runs no shell commands. Enable one global theme at a time to avoid conflicts.
+The host reads bundled fonts, scripts and styles to inject the boot animation. The client uses page elements, including session titles and workspace names, for layout and transitions. Preferences stay in local storage. The plugin needs no API key, sends no conversation data to external services and runs no shell commands.
 
 ## Settings
 
@@ -131,3 +133,7 @@ The home emblem and background use OffscreenCanvas and a worker where available,
 - **Fonts:** Inter and Montserrat are licensed under the SIL OFL 1.1.
 
 See [NOTICE.md](NOTICE.md) for the full notice.
+
+## Marketplace listing
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display plugin information on its site.

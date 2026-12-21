@@ -48,3 +48,63 @@ test('storefront screenshots, icon and demo are present in the source tree', () 
     assert.ok(read(doc).includes('](' + demo + '?raw=1)'))
   }
 })
+
+test('the client is a normal consumer and loads without a page at factory time', () => {
+  assert.equal(Object.hasOwn(manifest.dsh.client, 'immediately'), false)
+  let registered
+  const win = { __ModuleLoader__: { load(entry) { registered = entry } } }
+  new Script(read('client.js')).runInNewContext({ window: win })
+  assert.equal(registered.id, manifest.name)
+  const plugin = registered.factory(() => { throw new Error('premature module access') })
+  assert.equal(typeof plugin.apply, 'function')
+  assert.deepEqual(Array.from(plugin.inject), ['slots', 'theme', 'locale'])
+  assert.doesNotMatch(read('client.js'), /\bnew\s+Function\s*\(/)
+})
+
+test('skin uses the render target and releases its document on remount', () => {
+  const calls = []
+  let slot, layout, directCleanup
+  const React = {
+    useRef: () => ({ current: null }),
+    useLayoutEffect: fn => { layout = fn },
+    createElement: (type, props) => ({ type, ...props }),
+  }
+  const ctx = {
+    slots: {
+      inject(name, register) { assert.equal(name, 'shell.overlay'); register() },
+      register(opts, component) { assert.equal(opts.name, 'shell.overlay'); slot = component },
+    },
+    effect(fn) {
+      const result = fn()
+      if (typeof result === 'function') return directCleanup = result
+      const stops = Array.from(result)
+      return () => { while (stops.length) stops.pop()() }
+    },
+  }
+  const page = { defaultView: {} }
+  const run = (win, doc) => new Script(read('core/mount.js') + '\napply(ctx)').runInNewContext({
+    PKG: manifest.name, ctx, window: win, document: doc, require: () => React,
+    createSkin: target => function* () {
+      assert.equal(target, page)
+      calls.push('mount')
+      yield () => calls.push('dispose')
+    },
+  })
+
+  run({}, {})
+  const anchor = slot()
+  assert.equal(anchor.type, 'template')
+  assert.deepEqual(calls, [])
+  anchor.ref.current = { ownerDocument: page }
+  const stale = layout()
+  assert.deepEqual(calls, ['mount'])
+  // A new renderer replaces the first one before the old React effect cleans up.
+  page.defaultView.__rhineBoot = { on: false }
+  run(page.defaultView, page)
+  stale()
+  assert.deepEqual(calls, ['mount', 'dispose', 'mount'])
+  assert.equal(typeof page.defaultView.__rhineKill, 'function')
+  directCleanup()
+  assert.deepEqual(calls, ['mount', 'dispose', 'mount', 'dispose'])
+  assert.equal(page.defaultView.__rhineKill, undefined)
+})

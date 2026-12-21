@@ -20,7 +20,7 @@ function infinitySvg() {
 /* The loop itself is drawn by this renderer, off the main thread (canvasWorker, core.js). Same geometry
    as the SVG around it (viewBox 60 70 970 570, stroke 76); the dash pattern is in pathLength-1000 units
    like the old SVG stroke: 970 on, 30 off, offset CANON = the gap in the PV logo frame. */
-function bgLoopRenderer() {
+function bgLoopRenderer(self) {
   const VB = [60, 70, 970]
   const CANON = 929.7
   let ctx = null
@@ -230,7 +230,7 @@ feature('conversation', () => {
   })
   /* Size and colour follow the box and the palette; the loop is drawn in the mark's own colour. */
   const ro = new ResizeObserver(([e]) => {
-    loop.post({ type: 'size', w: e.contentRect.width, h: e.contentRect.height, dpr: Math.min(2, devicePixelRatio || 1) })
+    loop.post({ type: 'size', w: e.contentRect.width, h: e.contentRect.height, dpr: Math.min(2, window.devicePixelRatio || 1) })
   })
   ro.observe(bg)
   let shownColor = ''
@@ -409,6 +409,8 @@ feature('conversation', () => {
     themeMo.disconnect()
     loop.stop()
     bg.remove()
+    for (const label of $all('conv.tabLabel')) delete label.dataset.rlEn
+    for (const bubble of document.querySelectorAll('[data-rl-in]')) delete bubble.dataset.rlIn
     const titleRow = $1('conv.titleRow')
     for (const k of ['data-rl-fno', 'data-rl-proj', 'data-rl-state']) titleRow?.removeAttribute(k)
     for (const btn of $all('composer.primary')) btn.removeAttribute('data-rl-running-action')

@@ -21,6 +21,8 @@
 
 如果你分发包含这些内容的修改版，请同样保持非商业，并注明「基于《明日方舟》的二次创作，禁止商用」。权利人如有异议，请提 issue 联系，我们会尽快修改或移除相关内容。
 
+分发修改版时，请标明修改内容和维护者，保留适用于代码和字体的许可及版权声明。分发者负责核实所含素材的使用权限，并对自己的改动和分发行为负责。下游版本请提供自己的反馈渠道，避免让用户误认其由原项目维护。
+
 本仓库不包含任何游戏原始素材（立绘、游戏截图、音频、视频或官方图标文件）。
 
 ### 3. 字体：SIL Open Font License 1.1
@@ -50,6 +52,8 @@ The names, marks, lore and text of Arknights and its factions belong to Hypergry
 - **Preview screenshots and video:** the screenshots in `docs/screenshots/` and the video and social preview in `docs/media/` show the marks and names above, so they are not covered by the MIT License either. The sessions and workspaces in them are demo data.
 
 If you distribute a modified version that contains this material, keep it non-commercial too and state that it is "derived from Arknights; commercial use prohibited". If you hold rights to this material and object to its use, please open an issue and we will change or remove it promptly.
+
+When redistributing a modified version, please identify the maintainer and changes, retain the applicable code and font licenses and copyright notices, and provide your own support contact. Distributors are responsible for checking permissions for the materials they include and for their own changes and distribution. Please make it clear who maintains the modified version.
 
 This repository contains no original game assets (character art, game screenshots, audio, video or official logo files).
 

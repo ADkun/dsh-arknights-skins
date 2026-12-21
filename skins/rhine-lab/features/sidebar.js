@@ -182,8 +182,7 @@ feature('sidebar', () => {
   }
   const schedule = () => {
     if (!queued) {
-      queued = true
-      requestAnimationFrame(update)
+      queued = requestAnimationFrame(update)
     }
   }
 
@@ -269,6 +268,11 @@ feature('sidebar', () => {
     frameMo?.disconnect()
     bodyMo.disconnect()
     clearInterval(heartbeat)
+    if (queued) cancelAnimationFrame(queued)
+    clearTimeout(scrollTimer)
+    clearTimeout(railTimer)
+    if (window.__rhineSbx === sbx) delete window.__rhineSbx
+    for (const tip of $all('hover.content')) delete tip.dataset.rlFno
     document.removeEventListener('pointermove', onMove)
     document.removeEventListener('scroll', onScroll, { capture: true })
     window.removeEventListener('resize', schedule)

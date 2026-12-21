@@ -1,4 +1,11 @@
 /* Core: React handles, identity, persisted state, DOM helpers. Every other part builds on these. */
+// The renderer owns this document. Use its animation clock, dimensions and
+// event targets even if our module was instantiated in a different realm.
+const window = document.defaultView
+const { performance, ResizeObserver, MutationObserver } = window
+const requestAnimationFrame = window.requestAnimationFrame.bind(window)
+const cancelAnimationFrame = window.cancelAnimationFrame.bind(window)
+const getComputedStyle = window.getComputedStyle.bind(window)
 const React = require('react')
 const h = React.createElement
 const { useState, useEffect, useRef } = React
@@ -83,14 +90,14 @@ const $1 = (name, root = document) => root.querySelector(SELECTORS[name].s)
 const $all = (name, root = document) => Array.from(root.querySelectorAll(SELECTORS[name].s))
 const isDark = () => document.body.hasAttribute('data-ds-dark-theme')
 /* Reduced motion: the system preference, or the skin's own switch. */
-const isStill = () => store.get().still || matchMedia('(prefers-reduced-motion: reduce)').matches
+const isStill = () => store.get().still || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* The host half's boot overlay (boot/boot.js) holds html.rl-booting until it leaves; page motion that
    would otherwise play unseen underneath (home typing, entrance) waits for this. */
 const booting = () => document.documentElement.classList.contains('rl-booting')
 const booted = () =>
   booting()
-    ? new Promise((resolve) => addEventListener('rhine:boot-exit', () => resolve(), { once: true }))
+    ? new Promise((resolve) => window.addEventListener('rhine:boot-exit', () => resolve(), { once: true }))
     : Promise.resolve()
 
 /* Ambient canvases (the background ∞ loop, the home 3D mark) animate forever, so they draw off the main
@@ -111,13 +118,22 @@ const ambient = (() => {
     current = f
     for (const port of ports) port.post({ type: 'rate', fps: f })
   }
-  addEventListener('focus', push)
-  addEventListener('blur', push)
-  addEventListener('rhine:boot-exit', push)
+  window.addEventListener('focus', push)
+  window.addEventListener('blur', push)
+  window.addEventListener('rhine:boot-exit', push)
   document.addEventListener('visibilitychange', push)
   /* Diagnostics: which canvases run where ('worker' | 'page'). */
-  window.__rhineAmbient = () => [...ports].map((p) => `${p.cls}: ${p.mode}`)
+  const inspect = () => [...ports].map((p) => `${p.cls}: ${p.mode}`)
+  window.__rhineAmbient = inspect
   return {
+    dispose() {
+      window.removeEventListener('focus', push)
+      window.removeEventListener('blur', push)
+      window.removeEventListener('rhine:boot-exit', push)
+      document.removeEventListener('visibilitychange', push)
+      if (window.__rhineAmbient === inspect) delete window.__rhineAmbient
+      for (const port of ports) port.stop()
+    },
     add(port) {
       ports.add(port)
       port.post({ type: 'rate', fps: (current = fps()) })
@@ -139,8 +155,8 @@ function canvasWorker(parent, cls, renderer, init) {
     return canvas
   }
   const inPage = () => {
-    const shim = { onmessage: null, postMessage() {}, requestAnimationFrame: (f) => requestAnimationFrame(f), cancelAnimationFrame: (id) => cancelAnimationFrame(id) }
-    new Function('self', `(${renderer})()`)(shim)
+    const shim = { onmessage: null, postMessage() {}, requestAnimationFrame, cancelAnimationFrame }
+    renderer(shim)
     const cv = fresh()
     let dead = false
     const send = (m) => !dead && shim.onmessage?.({ data: m })
@@ -153,27 +169,32 @@ function canvasWorker(parent, cls, renderer, init) {
   const queue = []
   let ready = false
   let mode = 'starting'
+  let stopped = false
+  let url
+  let worker
   try {
-    if (typeof OffscreenCanvas === 'undefined') throw new Error('no OffscreenCanvas')
-    const url = URL.createObjectURL(new Blob([`(${renderer})()`], { type: 'text/javascript' }))
-    const worker = new Worker(url)
+    if (typeof window.OffscreenCanvas === 'undefined') throw new Error('no OffscreenCanvas')
+    url = URL.createObjectURL(new Blob([`(${renderer})(self)`], { type: 'text/javascript' }))
+    worker = new window.Worker(url)
     const off = fresh().transferControlToOffscreen()
     worker.postMessage({ ...init, type: 'init', canvas: off }, [off])
     /* Until the worker confirms, messages are kept; a worker that fails to start (a CSP, say) hands over to
        the in-page renderer on a new canvas and replays them. */
     worker.onmessage = (e) => {
-      if (e.data?.type !== 'ready' || ready) return
+      if (stopped || e.data?.type !== 'ready' || ready) return
       ready = true
+      queue.length = 0
       mode = 'worker'
       URL.revokeObjectURL(url)
     }
     worker.onerror = (e) => {
       e.preventDefault?.()
+      if (stopped) return
       if (ready) return console.error('[rhine-os] ambient worker failed', e.message)
       worker.terminate()
       URL.revokeObjectURL(url)
       port = inPage()
-      queue.forEach((m) => port.post(m))
+      queue.splice(0).forEach((m) => port.post(m))
     }
     port = {
       post: (m) => {
@@ -183,6 +204,8 @@ function canvasWorker(parent, cls, renderer, init) {
       stop: () => worker.terminate(),
     }
   } catch {
+    worker?.terminate()
+    if (url) URL.revokeObjectURL(url)
     port = inPage()
   }
   const handle = {
@@ -190,8 +213,11 @@ function canvasWorker(parent, cls, renderer, init) {
     get mode() {
       return mode
     },
-    post: (m) => port.post(m),
+    post: (m) => { if (!stopped) port.post(m) },
     stop() {
+      if (stopped) return
+      stopped = true
+      if (url && !ready) URL.revokeObjectURL(url)
       ambient.delete(handle)
       port.stop()
       canvas?.remove()

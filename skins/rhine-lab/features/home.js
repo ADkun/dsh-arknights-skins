@@ -25,7 +25,7 @@ function markFields() {
    { lut, len, M, dark, still }, size, pointer { x, y } | { off }, dark, still, rate, stop. The reveal
    starts on the first frame it may draw (after the boot overlay). Reduced motion draws until the point
    light settles, then waits for the next message. */
-function heroRenderer() {
+function heroRenderer(self) {
   const v3 = {
     norm(v) {
       const l = Math.hypot(v[0], v[1], v[2]) || 1
@@ -335,7 +335,7 @@ function mountMark3d(fig, zone) {
   markFields()
   const mark = canvasWorker(fig, 'rl-hero-cv', heroRenderer, { lut: MARK.lut, len: MARK.len, M: MARK.M, dark: isDark(), still: isStill() })
   const ro = new ResizeObserver(([e]) => {
-    mark.post({ type: 'size', w: e.contentRect.width, h: e.contentRect.height, dpr: Math.min(2, devicePixelRatio || 1) })
+    mark.post({ type: 'size', w: e.contentRect.width, h: e.contentRect.height, dpr: Math.min(2, window.devicePixelRatio || 1) })
   })
   ro.observe(fig)
   /* Pointer positions are posted at most once a frame. */
