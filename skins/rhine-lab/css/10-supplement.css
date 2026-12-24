@@ -23,7 +23,7 @@ $S @@btn[class~="olCj9W_recommendation"]:is(:hover, :focus-visible):not(:disable
 $S [class~="olCj9W_recommendation"]:is(:hover, :focus-visible), $S [class~="m2i3Fa_card"]:hover { border-color: var(--rl-ink); box-shadow: inset 3px 0 var(--rl-lime); }
 $S [class~="olCj9W_recommendationTitle"], $S [class~="m2i3Fa_sectionTitle"] { font-weight: 700; }
 $S [class~="olCj9W_recommendationWhen"] { font-family: var(--rl-f-code); }
-$S [class~="V7pFBG_failure"], $S [class~="m2i3Fa_failure"] { border-radius: 0; border-inline-start: 4px solid var(--rl-orange); }
+$S [class~="V7pFBG_failure"], $S [data-plugin-panel] [class$="_failure"]:has(> [role="alert"]) { border-radius: 0; border-inline-start: 4px solid var(--rl-orange); }
 $S [class~="V7pFBG_updateOutput"] { background: var(--rl-paper-0); color: var(--rl-ink); font: 12px/1.6 var(--rl-f-code); border-radius: 0; }
 $S [class~="V7pFBG_updateVersions"] { font-family: var(--rl-f-code); }
 

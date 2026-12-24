@@ -67,24 +67,24 @@
 
 这款皮肤会改变整个 DSH 界面。多款全局主题同时启用时，颜色和布局可能互相覆盖，建议只启用一款。默认开机动画会接管 DSH 加载页，可能与其他开机动画叠加。按 Esc 可跳过本次动画，也可在「设置 → 主题皮肤 → 开机动画」中关闭。
 
-本版适配 DSH `^0.3.0-rc.2`。本轮在 Windows 上使用 DSH Web 0.3.0-rc.4 测试，桌面专属功能另行验证。桌面应用使用 `desktop` 配置，Web 使用 `web`。只执行对应的一条命令。桌面版请先启动一次完成初始化，再完全退出应用后执行安装命令。
+支持 DSH 0.3 系列（从 0.3.0-rc.2 起），另适配 0.4.0-alpha.1。Web 测试覆盖 Windows 上的 0.3.0-rc.2 至 rc.5 及 0.4.0-alpha.1。其他 0.4 预览版和桌面专属功能需分别验证。桌面应用使用 `desktop` 配置，Web 使用 `web`。只执行对应的一条命令。桌面版请先启动一次完成初始化，再完全退出应用后执行安装命令。
 
 已有同名插件时请先备份并核对安装来源，选择与原来源一致的方式。
 
 ### 从 npm 安装或更新
 
 ```sh
-dsh plugin --profile desktop add dsh-arknights-skins@0.3.4
-dsh plugin --profile web add dsh-arknights-skins@0.3.4
+dsh plugin --profile desktop add dsh-arknights-skins@0.3.5
+dsh plugin --profile web add dsh-arknights-skins@0.3.5
 ```
 
 ### 使用本地安装包
 
-下载 [`dsh-arknights-skins-0.3.4.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.4/dsh-arknights-skins-0.3.4.tgz)，在下载目录打开终端。源码使用者可先在仓库根目录用 Node.js 20 或更高版本执行 `npm pack`，生成同名安装包。
+下载 [`dsh-arknights-skins-0.3.5.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.5/dsh-arknights-skins-0.3.5.tgz)，在下载目录打开终端。源码使用者可先在仓库根目录用 Node.js 20 或更高版本执行 `npm pack`，生成同名安装包。
 
 ```sh
-dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.4.tgz
-dsh plugin --profile web add ./dsh-arknights-skins-0.3.4.tgz
+dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.5.tgz
+dsh plugin --profile web add ./dsh-arknights-skins-0.3.5.tgz
 ```
 
 ### 安装后

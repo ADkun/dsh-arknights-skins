@@ -90,3 +90,24 @@ test('offline writes reject partial exports and are idempotent for a verified re
   run(full, 0)
   assert.deepEqual(snapshot(), renamed)
 })
+
+test('0.4 removes legacy intro and discovery controls without disabling genuine missing-part checks', async () => {
+  const fp = readFingerprints(root)
+  const inventory = collectModules(await sourceTexts(root), fp)
+  const plugins = Object.entries(inventory).filter(([, m]) =>
+    /\/(PluginManagerPage|DiscoverSection)\.module\.css$/.test(m.source))
+  assert.equal(plugins.length, 2)
+  for (const [ref, mod] of plugins) {
+    const legacy = Object.fromEntries(mod.parts.map(p => [ref + '_' + p, [mod.source]]))
+    const current = Object.fromEntries(mod.parts
+      .filter(p => !['pageIntro', 'infoButton'].includes(p) && !(p === 'failure' && mod.source.endsWith('/DiscoverSection.module.css')))
+      .map(p => ['freshX_' + p, [mod.source]]))
+    const plan = source => planRehash({ [ref]: mod }, indexClasses(Object.keys(source), source))
+    assert.deepEqual(plan(legacy).ok, [ref])
+    assert.deepEqual(plan(current).missing, [])
+    assert.equal(plan(current).renames[ref], 'freshX')
+    const required = mod.used[0]
+    delete current['freshX_' + required]
+    assert.deepEqual(plan(current).missing, ['freshX_' + required])
+  }
+})

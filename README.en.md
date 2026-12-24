@@ -67,24 +67,24 @@ The whole interface is redrawn in the visual language of the Rhine Lab film: war
 
 This skin applies to the entire DSH interface. Enable one global theme at a time to avoid conflicting colors and layouts. By default, the intro replaces the DSH loading screen and may overlap with other startup animations. Press Esc to skip it or turn it off in Settings → Theme Skins → Boot sequence.
 
-Targets DSH `^0.3.0-rc.2`. Tested with DSH Web 0.3.0-rc.4 on Windows. Desktop-specific features require separate verification. Use only the command for your profile. For desktop, launch the app once to initialize it and quit it completely before installing.
+Targets DSH 0.3 starting at 0.3.0-rc.2, plus 0.4.0-alpha.1. Web testing on Windows covers 0.3.0-rc.2 through rc.5 and 0.4.0-alpha.1. Other 0.4 previews need separate validation. Desktop-specific features require separate verification. Use only the command for your profile. For desktop, launch the app once to initialize it and quit it completely before installing.
 
 Back up any existing installation and use the same source when updating.
 
 ### Install or update from npm
 
 ```sh
-dsh plugin --profile desktop add dsh-arknights-skins@0.3.4
-dsh plugin --profile web add dsh-arknights-skins@0.3.4
+dsh plugin --profile desktop add dsh-arknights-skins@0.3.5
+dsh plugin --profile web add dsh-arknights-skins@0.3.5
 ```
 
 ### Install from a local archive
 
-Download [`dsh-arknights-skins-0.3.4.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.4/dsh-arknights-skins-0.3.4.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. Run the matching command from the download directory.
+Download [`dsh-arknights-skins-0.3.5.tgz`](https://github.com/Nuo-cl/dsh-arknights-skins/releases/download/v0.3.5/dsh-arknights-skins-0.3.5.tgz). To build the archive from source, run `npm pack` in the repository root with Node.js 20 or later. Run the matching command from the download directory.
 
 ```sh
-dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.4.tgz
-dsh plugin --profile web add ./dsh-arknights-skins-0.3.4.tgz
+dsh plugin --profile desktop add ./dsh-arknights-skins-0.3.5.tgz
+dsh plugin --profile web add ./dsh-arknights-skins-0.3.5.tgz
 ```
 
 ### After installation

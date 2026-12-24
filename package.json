@@ -1,6 +1,6 @@
 {
   "name": "dsh-arknights-skins",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Arknights faction skins for DeepSeek Harness (DSH). Unofficial fan work. Included so far: Rhine Lab · RHINE OS.",
   "keywords": [
     "dsh-plugin",
@@ -25,7 +25,7 @@
   "type": "module",
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || 0.4.0-alpha.1"
   },
   "scripts": {
     "build": "node scripts/build.mjs",

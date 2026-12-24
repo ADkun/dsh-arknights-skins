@@ -174,6 +174,11 @@ export const SELECTORS = {
 
   /* ── Pages: plugins (V7pFBG) and automation tasks (olCj9W) ── */
   'plugins.page': { s: '[class~="V7pFBG_page"]', opt: true },
+  /* The 0.4 workspace keeps data-plugin-bar, but uses underline tabs and a separate rail.
+     Key on each owning container; the old layout still runs on 0.3. */
+  'plugins.bar04': { s: '[data-plugin-bar][class*="_pageBarWorkspace"]', opt: true },
+  'plugins.workspace': { s: '[data-plugin-panel] [class$="_myWorkspace"]', opt: true },
+  'plugins.info': { s: '[data-plugin-panel] :is([data-plugin-detail],[data-plugin-item-detail],[data-plugin-section-detail]):has(> [class$="_hero"])', opt: true },
   'plugins.head': { s: '[class~="V7pFBG_pageHead"]', opt: true },
   'plugins.title': { s: '[class~="V7pFBG_pageTitle"]', opt: true },
   'plugins.groupTitle': { s: '[class~="V7pFBG_groupTitle"]', opt: true },
