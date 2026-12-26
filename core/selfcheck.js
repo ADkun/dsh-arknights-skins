@@ -3,25 +3,51 @@ const selfCheck = (() => {
   const suspect = new Set() // missing once; reported only if still missing on the next pass (views mount in steps)
   const listeners = new Set()
   const names = Object.keys(SELECTORS)
+  const probes = new Map(Object.entries(CONTEXTS).map(([ctx, probe]) => [probe, ctx]))
   for (const name of names) status[name] = SELECTORS[name].opt ? 'unseen' : 'idle'
 
-  /* Context probes, looked up on first use in a pass (an absent context's probe is a full-document miss). */
-  function liveContexts() {
-    const cache = {}
-    return new Proxy(cache, {
-      get: (_, ctx) => (ctx in cache ? cache[ctx] : (cache[ctx] = CONTEXTS[ctx] ? document.querySelector(SELECTORS[CONTEXTS[ctx]].s) !== null : false)),
-    })
+  function contextState(live, ctx) {
+    if (ctx in live) return live[ctx]
+    const probe = CONTEXTS[ctx]
+    if (!probe) return (live[ctx] = 'absent')
+    const view = resolver.selector(probe)
+    if (view.blocked.length) return (live[ctx] = 'blocked')
+    return (live[ctx] = document.querySelector(view.text) !== null ? 'present' : 'absent')
   }
 
   /* One entry; returns true when its status changed. */
   function check(name, live) {
     if (status[name] === 'ok') return false
     const e = SELECTORS[name]
-    if (!live[e.ctx || 'app']) {
+    const view = resolver.selector(name)
+    if (probes.has(name)) {
+      if (view.blocked.length) {
+        suspect.delete(name)
+        return false
+      }
+      if (contextState(live, probes.get(name)) !== 'present') {
+        suspect.delete(name)
+        return false
+      }
+      return record(name, e, true, view.text)
+    }
+    const ownBlocked = view.blocked.length > 0
+    const context = contextState(live, e.ctx || 'app')
+    if (ownBlocked) {
+      if (context !== 'present') {
+        suspect.delete(name)
+        return false
+      }
+      return record(name, e, false, view.text)
+    }
+    if (context !== 'present') {
       suspect.delete(name)
       return false
     }
-    const hit = document.querySelector(e.s) !== null
+    return record(name, e, document.querySelector(view.text) !== null, view.text)
+  }
+
+  function record(name, e, hit, text) {
     if (hit) suspect.delete(name)
     else if (!e.opt && !suspect.has(name)) {
       suspect.add(name)
@@ -29,14 +55,14 @@ const selfCheck = (() => {
     }
     const next = hit ? 'ok' : e.opt ? 'unseen' : 'miss'
     if (next === status[name]) return false
-    if (next === 'miss') console.warn(`[rhine-os] selector missing: ${name} → ${e.s}`)
+    if (next === 'miss') console.warn(`[rhine-os] selector missing: ${name} → ${text}`)
     status[name] = next
     return true
   }
 
   /* Full pass, synchronous (settings page, console). */
   function run() {
-    const live = liveContexts()
+    const live = {}
     let changed = false
     for (const name of names) changed = check(name, live) || changed
     if (changed) listeners.forEach((fn) => fn())
@@ -46,7 +72,7 @@ const selfCheck = (() => {
   let cursor = 0
   let live = null
   function slice(deadline) {
-    if (cursor === 0) live = liveContexts()
+    if (cursor === 0) live = {}
     let changed = false
     /* A timed-out callback (page never idle, e.g. while streaming) still advances a few entries. */
     const until = performance.now() + 6

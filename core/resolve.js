@@ -179,15 +179,27 @@ function splitSubjectIs(text) {
 /* Resolve the skin's semantic targets against the DSH build that is actually on the page. */
 const resolver = (() => {
   const TEMPLATES = Object.fromEntries(Object.entries(SELECTORS).map(([k, v]) => [k, v.s]))
-  const USED = new Set(targetsIn([
-    ...Object.entries(TEMPLATES).map(([name, text]) => ({ where: 'selector ' + name, text })),
-    { where: 'skin css', text: SKIN_CSS },
-  ]).keys())
+  const TARGETS = Object.fromEntries(Object.entries(TEMPLATES).map(([name, text]) => [name, [...targetsIn([{ where: 'selector ' + name, text }]).keys()]]))
+  const USED = new Set([...Object.values(TARGETS).flat(), ...targetsIn([{ where: 'skin css', text: SKIN_CSS }]).keys()])
   let resolved = new Map()
   let report = { pending: [], stale: [], ambiguous: [] }
   let cssText = ''
   let initialized = false
+  let views = new Map()
   const listeners = new Set()
+
+  function rebuildViews() {
+    const stale = new Set(report.stale)
+    const ambiguous = new Set(report.ambiguous)
+    views = new Map(Object.entries(TEMPLATES).map(([name, template]) => [name, {
+      text: fillTargets(template, resolved),
+      blocked: TARGETS[name].filter((ref) => !resolved.has(ref)).map((ref) => ({
+        ref,
+        status: stale.has(ref) ? 'stale' : ambiguous.has(ref) ? 'ambiguous' : 'pending',
+      })),
+    }]))
+  }
+  rebuildViews()
 
   function run() {
     const result = resolveTargets(liveSheets(document, PKG), USED)
@@ -199,8 +211,8 @@ const resolver = (() => {
     if (tokensChanged) {
       resolved = next
       cssText = splitSubjectIs(toClassSelectors(fillTargets(SKIN_CSS, resolved)))
-      for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fillTargets(template, resolved)
     }
+    if (stateChanged) rebuildViews()
     initialized = true
     const css = tokensChanged ? cssText : null
     if (stateChanged) {
@@ -220,5 +232,5 @@ const resolver = (() => {
   function dispose() {
     if (window.__rhineResolved === state) delete window.__rhineResolved
   }
-  return { dispose, run, state, subscribe }
+  return { dispose, run, selector: (name) => views.get(name), state, subscribe }
 })()

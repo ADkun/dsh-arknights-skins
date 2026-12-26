@@ -37,8 +37,11 @@ test('one skin build resolves the same semantic targets for different DSH builds
     const { SELECTORS, resolver } = mount([modal(modalHash), button(buttonHash)])
     const first = resolver.run()
     assert.equal(first.stateChanged, true)
-    assert.equal(SELECTORS['modal.root'].s, '[class~="' + modalHash + '_root"]')
-    assert.equal(SELECTORS['modal.dialog'].s, '[class~="' + modalHash + '_dialog"] [class~="' + buttonHash + '_button"]')
+    assert.equal(resolver.selector('modal.root').text, '[class~="' + modalHash + '_root"]')
+    assert.equal(resolver.selector('modal.dialog').text, '[class~="' + modalHash + '_dialog"] [class~="' + buttonHash + '_button"]')
+    assert.deepEqual(resolver.selector('modal.dialog').blocked, [])
+    assert.equal(SELECTORS['modal.root'].s, '[class~="rl:ui-primitives/Modal.root"]')
+    assert.equal(SELECTORS['modal.dialog'].s, '[class~="rl:ui-primitives/Modal.dialog"] [class~="rl:ui-primitives/Button.button"]')
     assert.match(first.css, new RegExp('\\.' + modalHash.replace(/[-]/g, '\\-') + '_root'))
     assert.doesNotMatch(first.css, /rl:/)
     assert.deepEqual(resolver.state().pending, [])
@@ -50,12 +53,15 @@ test('late stylesheets resolve on the next pass and recompile CSS', () => {
   const { SELECTORS, document, resolver } = mount([modal('YND1Ca')])
   const first = resolver.run()
   assert.equal(first.stateChanged, true)
-  assert.equal(SELECTORS['modal.dialog'].s, '[class~="YND1Ca_dialog"] [class~="rl:ui-primitives/Button.button"]')
+  assert.equal(resolver.selector('modal.dialog').text, '[class~="YND1Ca_dialog"] [class~="rl:ui-primitives/Button.button"]')
+  assert.deepEqual(resolver.selector('modal.dialog').blocked, [{ ref: 'ui-primitives/Button.button', status: 'pending' }])
   assert.deepEqual(resolver.state().pending, ['ui-primitives/Button.button'])
   document.styleSheets.push(button('D8qCfW'))
   const second = resolver.run()
   assert.equal(second.stateChanged, true)
-  assert.equal(SELECTORS['modal.dialog'].s, '[class~="YND1Ca_dialog"] [class~="D8qCfW_button"]')
+  assert.equal(resolver.selector('modal.dialog').text, '[class~="YND1Ca_dialog"] [class~="D8qCfW_button"]')
+  assert.deepEqual(resolver.selector('modal.dialog').blocked, [])
+  assert.equal(SELECTORS['modal.dialog'].s, '[class~="rl:ui-primitives/Modal.dialog"] [class~="rl:ui-primitives/Button.button"]')
   assert.equal(typeof second.css, 'string')
   assert.notEqual(second.css, first.css)
   assert.deepEqual(resolver.state().pending, [])
@@ -67,6 +73,10 @@ test('loaded modules with a removed part are stale; duplicate owners are ambiguo
   const missingPart = mount([sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/client/Modal.module.css', ['.YND1Ca_root'])])
   missingPart.resolver.run()
   assert.deepEqual(missingPart.resolver.state().stale, ['ui-primitives/Modal.dialog'])
+  assert.deepEqual(missingPart.resolver.selector('modal.dialog').blocked, [
+    { ref: 'ui-primitives/Modal.dialog', status: 'stale' },
+    { ref: 'ui-primitives/Button.button', status: 'pending' },
+  ])
   const ambiguous = mount([
     modal('YND1Ca'), button('D8qCfW'),
     sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/other/Modal.module.css', ['.abc123_root']),
@@ -74,6 +84,8 @@ test('loaded modules with a removed part are stale; duplicate owners are ambiguo
   ambiguous.resolver.run()
   assert.deepEqual(ambiguous.resolver.state().ambiguous, ['ui-primitives/Modal.root'])
   assert.match(ambiguous.SELECTORS['modal.root'].s, /^\[class~="rl:ui-primitives\/Modal.root"\]$/)
+  assert.equal(ambiguous.resolver.selector('modal.root').text, '[class~="rl:ui-primitives/Modal.root"]')
+  assert.deepEqual(ambiguous.resolver.selector('modal.root').blocked, [{ ref: 'ui-primitives/Modal.root', status: 'ambiguous' }])
 })
 
 test('the skin ignores its own stylesheets', () => {
@@ -123,6 +135,10 @@ test('a report-only pending to stale change notifies without returning CSS', () 
   assert.deepEqual(seen.stale, ['ui-primitives/Button.button'])
   assert.deepEqual(seen.pending, ['ui-primitives/Modal.root', 'ui-primitives/Modal.dialog'])
   assert.deepEqual(seen.resolved, {})
+  assert.deepEqual(resolver.selector('modal.dialog').blocked, [
+    { ref: 'ui-primitives/Modal.dialog', status: 'pending' },
+    { ref: 'ui-primitives/Button.button', status: 'stale' },
+  ])
 })
 
 test('a token change returns new CSS and notifies each distinct subscriber once with committed state', () => {
@@ -187,7 +203,8 @@ test('runtime resolves CSS-escaped hashed class tokens from live stylesheets', (
   })
   const result = resolver.run()
   assert.equal(result.stateChanged, true)
-  assert.equal(SELECTORS['hero.root'].s, '[class~="-4LnlG_root"]')
+  assert.equal(resolver.selector('hero.root').text, '[class~="-4LnlG_root"]')
+  assert.equal(SELECTORS['hero.root'].s, '[class~="rl:ui-primitives/Hero.root"]')
   assert.equal(resolver.state().resolved['ui-primitives/Hero.root'], '-4LnlG_root')
   assert.match(result.css, /\.-4LnlG_root/)
 })

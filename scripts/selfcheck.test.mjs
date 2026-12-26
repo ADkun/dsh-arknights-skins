@@ -140,6 +140,23 @@ test('an absent context idles the probe and its entries until the probe appears'
   assert.deepEqual(env.warnings, ['[rhine-os] selector missing: modal.dialog → [data-dialog]'])
 })
 
+test('context probes are recognized from CONTEXTS without an implicit ctx field', () => {
+  const env = mount({
+    selectors: {
+      'shell.frame': { s: '[data-frame]' },
+      'modal.root': { s: '[data-modal]' },
+      'modal.dialog': { s: '[data-dialog]', ctx: 'modal' },
+    },
+    contexts: { app: 'shell.frame', modal: 'modal.root' },
+    dom: ['[data-frame]'],
+  })
+  env.selfCheck.run()
+  env.selfCheck.run()
+  assert.deepEqual(env.selfCheck.summary().ok, ['shell.frame'])
+  assert.deepEqual(env.selfCheck.summary().idle, ['modal.root', 'modal.dialog'])
+  assert.equal(env.warnings.length, 0)
+})
+
 test('a blocked context probe leaves legacy selector groups and warnings unchanged', () => {
   const target = 'ui-layout/AppFrame.frame'
   const env = mount({
@@ -158,6 +175,7 @@ test('a blocked context probe leaves legacy selector groups and warnings unchang
   assert.deepEqual(summary.idle, ['shell.frame', 'sidebar.root'])
   assert.deepEqual(summary.stale, [target])
   assert.equal(env.warnings.length, 0)
+  assert.equal(env.queries.some((selector) => selector.includes('rl:')), false)
 })
 
 test('a blocked required entry still projects to a second-pass miss while leaving the target report intact', () => {
@@ -178,6 +196,7 @@ test('a blocked required entry still projects to a second-pass miss while leavin
   assert.deepEqual(env.selfCheck.summary().miss, ['sidebar.root'])
   assert.deepEqual(env.selfCheck.summary().stale, [target])
   assert.deepEqual(env.warnings, ['[rhine-os] selector missing: sidebar.root → ' + selector])
+  assert.equal(env.queries.some((query) => query.includes('rl:')), false)
 })
 
 test('a blocked optional entry remains unseen without a warning', () => {
