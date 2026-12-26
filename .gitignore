@@ -1,11 +1,8 @@
 node_modules/
 *.tgz
-classes*.txt
-styles.json
 .env
 .env.*
 *.log
 .client.js.tmp
-*.rehash-*
 .DS_Store
 Thumbs.db

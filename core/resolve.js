@@ -1,81 +1,52 @@
-/* DSH 0.3 emits hash_part in both primitives and plugin stylesheets.
-   Prefer the exact owning package/path to a guess based on common part names.
-   The same planner runs in scripts/rehash.mjs and in the renderer. */
+/* DSH CSS Modules scope every local class as <build-hash>_<part>. The hash is a build
+   artifact that changes with every DSH release; the part name belongs to the component.
+   Skin sources never contain a hash. They name a target [class~="rl:package/Sheet.part"],
+   where package is the DSH package (ui-primitives) and Sheet its stylesheet file name
+   (Modal.module.css → Modal). At runtime this resolver reads the DSH stylesheets already
+   loaded in the page and fills in the real tokens for the running build, so one skin build
+   follows every DSH build. It runs again whenever DSH adds or replaces a stylesheet. */
+const MODULE_CLASS = /^(_[0-9][\w-]{5}|[\w-]{6})_([A-Za-z]\w*)$/
+const SLOT = /\[class~="rl:([a-z0-9-]+\/[A-Za-z][\w-]*)\.([A-Za-z]\w*)"\]/g
+const shortPackage = (name) => name.replace(/^@[^/]+\//, '').replace(/^dsh-(?:client-)?/, '')
 const CLASS_TOKEN = /\.((?:\\[0-9a-fA-F]{1,6}[ \t]?|\\[^0-9a-fA-F]|[\w-])+)/g
 const unescapeCss = (s) => s.replace(/\\([0-9a-fA-F]{1,6})[ \t]?|\\(.)/g, (_, hex, ch) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : ch))
 function classesInSelector(text, out) {
   for (const m of text.matchAll(CLASS_TOKEN)) out.add(m[1].includes('\\') ? unescapeCss(m[1]) : m[1])
 }
 
-const MODULE_CLASS = /^(_[0-9][\w-]{5}|[\w-]{6})_([A-Za-z]\w*)$/
-
-function indexClasses(classes, sources = {}) {
-  const index = new Map()
-  for (const c of classes) {
-    const match = MODULE_CLASS.exec(c)
-    if (!match) continue
-    const [, hash, part] = match
-    if (!index.has(hash)) index.set(hash, { parts: new Set(), sources: new Set() })
-    const record = index.get(hash)
-    record.parts.add(part)
-    for (const source of sources[c] || []) record.sources.add(source)
-  }
-  return index
-}
-
-function planRehash(modules, index) {
-  const plan = { renames: {}, stale: [], ok: [], missing: [], ambiguous: [], pending: [] }
-  const knownOrigins = [...index.values()].some(m => m.sources.size)
-  const targets = new Map()
-  for (const [ref, mod] of Object.entries(modules)) {
-    const scoped = knownOrigins && mod.source
-    const candidates = scoped ? [...index].filter(([, m]) => m.sources.has(mod.source)) : [...index]
-    // Not installed or lazy. Never substitute an unrelated sheet just because it is already live.
-    if (scoped && !candidates.length) {
-      plan.pending.push(ref)
-      continue
-    }
-    const rank = candidates.map(([h, m]) => [h, mod.parts.filter(p => m.parts.has(p)).length])
-      .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
-    const same = rank.find(([h]) => h === ref)
-    const [best, second] = rank
-    const minimum = mod.parts.length === 1 ? 1 : Math.max(2, Math.ceil(mod.parts.length * 0.6))
-    if (!same && (!best || best[1] < minimum || second?.[1] === best[1])) {
-      if (best && second?.[1] === best[1]) plan.ambiguous.push(ref)
-      plan.stale.push(ref)
-      continue
-    }
-    const target = (same || best)[0]
-    if (!targets.has(target)) targets.set(target, [])
-    targets.get(target).push(ref)
-  }
-  for (const [target, refs] of targets) {
-    for (const ref of refs) {
-      if (refs.length > 1 && ref !== target) {
-        plan.stale.push(ref)
-        plan.ambiguous.push(ref)
-        continue
+/* The live DSH modules: package/Sheet → part name → the class tokens that sheet actually defines. */
+function readModules(document, ownPackage) {
+  const modules = new Map()
+  for (const sheet of document.styleSheets) {
+    const { plugin, path } = sheet.ownerNode?.dataset || {}
+    if (!plugin || !path || plugin === ownPackage) continue
+    const file = path.slice(path.lastIndexOf('/') + 1)
+    if (!file.endsWith('.module.css')) continue
+    const names = new Set()
+    const walk = (rules) => {
+      for (const r of rules) {
+        if (r.cssRules) walk(r.cssRules)
+        if (r.selectorText) classesInSelector(r.selectorText, names)
       }
-      const missing = modules[ref].used.filter(p => !index.get(target).parts.has(p))
-      for (const p of missing) plan.missing.push(target + '_' + p)
-      if (target !== ref) plan.renames[ref] = target
-      else if (!missing.length) plan.ok.push(ref)
+    }
+    try { walk(sheet.cssRules) } catch { continue }
+    const name = shortPackage(plugin) + '/' + file.slice(0, -'.module.css'.length)
+    let mod = modules.get(name)
+    if (!mod) modules.set(name, (mod = new Map()))
+    for (const c of names) {
+      const match = MODULE_CLASS.exec(c)
+      if (!match) continue
+      const part = match[2]
+      let set = mod.get(part)
+      if (!set) mod.set(part, (set = new Set()))
+      set.add(c)
     }
   }
-  return plan
-}
-
-/* One pass, including a possible exchange of prefixes. Only replace exact class tokens. */
-function applyRenames(text, renames) {
-  return text.replace(/\[class~="([^"\s]+)"\]/g, (token, value) => {
-    const m = MODULE_CLASS.exec(value)
-    return m && Object.hasOwn(renames, m[1]) ? '[class~="' + renames[m[1]] + '_' + m[2] + '"]' : token
-  })
+  return modules
 }
 function toClassSelectors(text) {
   return text.replace(/\[class~="([^"\s]+)"\]/g, (_, c) => '.' + CSS.escape(c))
 }
-
 
 /* Rule buckets, the second half: Blink files a rule under its subject's id / class / tag, but a subject that
    starts with an :is() list (`$S :is(.a, .b)::after`, from :is(@@x, @@y) or a multi-class @@ part) goes to
@@ -227,53 +198,54 @@ function splitSubjectIs(text) {
   return out + text.slice(from)
 }
 
-/* Styles can arrive in batches or be replaced in place by DSH. Rebuild from the original selectors. */
-const rehash = (() => {
-  const REF = Object.fromEntries(Object.entries(SELECTORS).map(([k, v]) => [k, v.s]))
-  let plan = planRehash({}, new Map())
+/* Resolve the skin's semantic targets against the DSH build that is actually on the page. */
+const resolver = (() => {
+  const TEMPLATES = Object.fromEntries(Object.entries(SELECTORS).map(([k, v]) => [k, v.s]))
+  const USED = new Set()
+  for (const text of [...Object.values(TEMPLATES), SKIN_CSS]) for (const m of text.matchAll(SLOT)) USED.add(m[1] + '.' + m[2])
+  const fill = (text) => text.replace(SLOT, (slot, name, part) => {
+    const token = resolved.get(name + '.' + part)
+    return token ? '[class~="' + token + '"]' : slot
+  })
+  let resolved = new Map()
+  let report = { pending: [], stale: [], ambiguous: [] }
+  let cssText = ''
   let revision = 0
   let initialized = false
-  function snapshot() {
-    const result = Object.create(null)
-    for (const sheet of document.styleSheets) {
-      const { plugin, path } = sheet.ownerNode?.dataset || {}
-      if (plugin === PKG) continue
-      const source = plugin && path ? plugin + '/' + path : ''
-      const names = new Set()
-      const walk = (rules) => {
-        for (const r of rules) {
-          if (r.cssRules) walk(r.cssRules)
-          if (r.selectorText) classesInSelector(r.selectorText, names)
-        }
-      }
-      try { walk(sheet.cssRules) } catch { continue }
-      for (const c of names) {
-        if (!MODULE_CLASS.test(c)) continue
-        const origins = (result[c] ||= [])
-        if (source && !origins.includes(source)) origins.push(source)
-      }
-    }
-    return result
-  }
+
   function run() {
-    const sources = snapshot()
-    const next = planRehash(MODULES, indexClasses(Object.keys(sources), sources))
-    const changed = !initialized || JSON.stringify(next.renames) !== JSON.stringify(plan.renames)
-    if (!initialized || JSON.stringify(next) !== JSON.stringify(plan)) revision++
-    initialized = true
-    plan = next
-    if (changed) {
-      for (const [k, s] of Object.entries(REF)) SELECTORS[k].s = toClassSelectors(applyRenames(s, plan.renames))
+    const modules = readModules(document, PKG)
+    const next = new Map()
+    const pending = []
+    const stale = []
+    const ambiguous = []
+    for (const ref of USED) {
+      const dot = ref.indexOf('.')
+      const mod = modules.get(ref.slice(0, dot))
+      if (!mod) { pending.push(ref); continue }
+      const set = mod.get(ref.slice(dot + 1))
+      if (!set) stale.push(ref)
+      else if (set.size > 1) ambiguous.push(ref)
+      else next.set(ref, [...set][0])
     }
-    return changed
+    const nextReport = { pending, stale, ambiguous }
+    const tokensChanged = !initialized || next.size !== resolved.size || [...next].some(([k, v]) => resolved.get(k) !== v)
+    const stateChanged = tokensChanged || JSON.stringify(nextReport) !== JSON.stringify(report)
+    report = nextReport
+    if (tokensChanged) {
+      resolved = next
+      cssText = splitSubjectIs(toClassSelectors(fill(SKIN_CSS)))
+      for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fill(template)
+    }
+    if (!initialized || stateChanged) revision++
+    initialized = true
+    return tokensChanged
   }
-  const classes = () => Object.keys(snapshot()).sort().join('\n')
-  const styles = () => JSON.stringify(snapshot())
-  window.__rhineClasses = classes
-  window.__rhineStyles = styles
+
+  const state = () => ({ resolved: Object.fromEntries(resolved), pending: [...report.pending], stale: [...report.stale], ambiguous: [...report.ambiguous] })
+  window.__rhineResolved = state
   function dispose() {
-    if (window.__rhineClasses === classes) delete window.__rhineClasses
-    if (window.__rhineStyles === styles) delete window.__rhineStyles
+    if (window.__rhineResolved === state) delete window.__rhineResolved
   }
-  return { dispose, run, css: () => splitSubjectIs(toClassSelectors(applyRenames(SKIN_CSS, plan.renames))), state: () => plan, revision: () => revision }
+  return { dispose, run, css: () => cssText, state, revision: () => revision }
 })()

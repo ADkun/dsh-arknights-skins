@@ -11,12 +11,14 @@
 //   $D        the dark scope   body[data-dsh-skin="<id>"][data-ds-dark-theme]
 //   @@name    a DSH selector from core/selectors.mjs (unknown names fail the build)
 // Scripts call sel('name') / $1('name') / $all('name') with the same names; the build checks them too.
+// DSH classes are written [class~="rl:package/Sheet.part"] (e.g. ui-primitives/Modal.root).
+// The runtime resolver (core/resolve.js) fills in the build hash of the running DSH.
 // A skin's scripts run in their own closure with CURRENT_SKIN set (see core/core.js).
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { collectModules, readFingerprints } from './modules.mjs'
+import { HASHED, classesIn } from './semantic.mjs'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const core = (...p) => path.join(root, 'core', ...p)
@@ -35,6 +37,17 @@ const NAME = /@@([a-zA-Z][\w-]*(?:\.[a-zA-Z][\w-]*)*)/g
 
 const errors = []
 const used = new Set()
+const refs = new Set()
+
+/* Skin sources name semantic targets, never a DSH build hash. */
+function checkClasses(text, where) {
+  for (const { value, ref } of classesIn(text)) {
+    if (value.startsWith('rl:')) {
+      if (ref) refs.add(ref)
+      else errors.push(`${where}: malformed semantic class ${value}`)
+    } else if (HASHED.test(value)) errors.push(`${where}: hard-coded DSH build hash ${value}; write rl:package/Sheet.part instead`)
+  }
+}
 
 function expandSelector(name, where) {
   const entry = SELECTORS[name]
@@ -48,6 +61,7 @@ function expandSelector(name, where) {
 
 for (const [ctx, probe] of Object.entries(CONTEXTS)) if (!SELECTORS[probe]) errors.push(`context ${ctx}: unknown probe ${probe}`)
 for (const [name, entry] of Object.entries(SELECTORS)) if (entry.ctx && !CONTEXTS[entry.ctx]) errors.push(`${name}: unknown context ${entry.ctx}`)
+for (const [name, entry] of Object.entries(SELECTORS)) checkClasses(entry.s, `selector ${name}`)
 
 /* Stylesheets: each skin's sheets under its own body[data-dsh-skin] scope. */
 let css = ''
@@ -61,6 +75,7 @@ for (const skin of SKINS) {
       .replaceAll('$D', DARK)
       .replaceAll('$S', SKIN)
       .replace(NAME, (_, name) => expandSelector(name, `skins/${skin.id}/css/${file}`))
+    checkClasses(text, `skins/${skin.id}/css/${file}`)
     css += `/* ${file} */\n` + text.replace(/^\s+/gm, '').replace(/\n{2,}/g, '\n')
   }
 }
@@ -111,9 +126,6 @@ if (errors.length) {
   process.exit(1)
 }
 
-/* DSH stylesheet modules the selectors depend on (core/resolve.js re-resolves renamed hashes at runtime). */
-const modules = collectModules([...Object.values(SELECTORS).map((e) => e.s), css], readFingerprints(root))
-
 /* A context's probe belongs to that context (it is never "missing" from the others). */
 const probeCtx = Object.fromEntries(Object.entries(CONTEXTS).map(([ctx, probe]) => [probe, ctx]))
 const table = Object.fromEntries(Object.entries(SELECTORS).map(([k, v]) => [k, { s: v.s, ctx: v.ctx || probeCtx[k] || null, opt: Boolean(v.opt) }]))
@@ -127,7 +139,6 @@ function createSkin(document) {
 const SKINS = ${JSON.stringify(SKINS.map(({ dir, ...meta }) => meta))}
 const SELECTORS = ${JSON.stringify(table)}
 const CONTEXTS = ${JSON.stringify(CONTEXTS)}
-const MODULES = ${JSON.stringify(modules)}
 const FONT_CSS = ${JSON.stringify(FONT_CSS)}
 const SKIN_CSS = ${JSON.stringify(css)}
 const PAGE_CSS = ${JSON.stringify(pageCss)}
@@ -157,4 +168,4 @@ const tmp = path.join(root, '.client.js.tmp')
 fs.writeFileSync(tmp, out)
 fs.renameSync(tmp, path.join(root, 'client.js'))
 const unused = Object.keys(SELECTORS).filter((k) => !used.has(k) && !Object.values(CONTEXTS).includes(k))
-console.log(`client.js ${Math.round(Buffer.byteLength(out) / 1024)}KB · css ${Math.round(css.length / 1024)}KB · ${Object.keys(SELECTORS).length} selectors · ${Object.keys(modules).length} modules` + (unused.length ? ` · ${unused.length} not referenced yet` + (process.argv.includes('-v') ? `: ${unused.join(', ')}` : '') : ''))
+console.log(`client.js ${Math.round(Buffer.byteLength(out) / 1024)}KB · css ${Math.round(css.length / 1024)}KB · ${Object.keys(SELECTORS).length} selectors · ${refs.size} semantic targets` + (unused.length ? ` · ${unused.length} not referenced yet` + (process.argv.includes('-v') ? `: ${unused.join(', ')}` : '') : ''))

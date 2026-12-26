@@ -66,12 +66,12 @@ const selfCheck = (() => {
   function summary() {
     const out = { ok: [], miss: [], unseen: [], idle: [] }
     for (const [name, st] of Object.entries(status)) out[st].push(name)
-    /* Module hashes (core/resolve.js): remapped after a DSH update, or not found at all. */
-    const plan = rehash.state()
-    out.renamed = Object.entries(plan.renames).map(([from, to]) => `${from}→${to}`)
-    out.stale = [...plan.stale, ...plan.missing]
-    out.pending = plan.pending
-    out.ambiguous = plan.ambiguous
+    /* Semantic class targets (core/resolve.js) the running DSH build could not resolve. */
+    const live = resolver.state()
+    out.stale = [...live.stale, ...live.ambiguous]
+    out.pending = live.pending
+    out.ambiguous = live.ambiguous
+    out.resolved = Object.keys(live.resolved).length
     return out
   }
 
