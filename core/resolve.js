@@ -210,8 +210,8 @@ const resolver = (() => {
   let resolved = new Map()
   let report = { pending: [], stale: [], ambiguous: [] }
   let cssText = ''
-  let revision = 0
   let initialized = false
+  const listeners = new Set()
 
   function run() {
     const modules = readModules(document, PKG)
@@ -237,15 +237,24 @@ const resolver = (() => {
       cssText = splitSubjectIs(toClassSelectors(fill(SKIN_CSS)))
       for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fill(template)
     }
-    if (!initialized || stateChanged) revision++
     initialized = true
-    return tokensChanged
+    const css = tokensChanged ? cssText : null
+    if (stateChanged) {
+      for (const listener of [...listeners]) {
+        try { listener() } catch (err) { console.error('[rhine-os] resolver listener failed', err) }
+      }
+    }
+    return { css, stateChanged }
   }
 
   const state = () => ({ resolved: Object.fromEntries(resolved), pending: [...report.pending], stale: [...report.stale], ambiguous: [...report.ambiguous] })
   window.__rhineResolved = state
+  function subscribe(listener) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
   function dispose() {
     if (window.__rhineResolved === state) delete window.__rhineResolved
   }
-  return { dispose, run, css: () => cssText, state, revision: () => revision }
+  return { dispose, run, state, subscribe }
 })()

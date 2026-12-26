@@ -5,4 +5,4 @@
 | 状态 | 结论 | 文件 |
 |---|---|---|
 | confirmed | DSH 0.4.0-alpha.3 regenerated every one of the 79 CSS module hashes used by dsh-arknights-skins; the exact class-to-source map can be extracted deterministically from each installed package's `lib/client.js` CSS registry (`"<path>":{text:context=>\`...\`}`), without a browser capture. | `dsh-0-4-0-alpha-3-css-module-hashes.md` |
-| confirmed | Skin sources name semantic DSH targets `rl:<package>/<Sheet>.<part>` and `core/resolve.js` resolves them from the live page's stylesheets on every sheet change; per-version fingerprints, `scripts/rehash.mjs` and `scripts/modules.mjs` are deleted. | `semantic-runtime-class-resolution.md` |
+| confirmed | Skin sources name semantic DSH targets `rl:<package>/<Sheet>.<part>` and `core/resolve.js` resolves them from the live page's stylesheets on every sheet change, reporting each change as one run record plus a state subscription so stylesheet swaps and self-check resets each have one owner; per-version fingerprints, `scripts/rehash.mjs` and `scripts/modules.mjs` are deleted. | `semantic-runtime-class-resolution.md` |

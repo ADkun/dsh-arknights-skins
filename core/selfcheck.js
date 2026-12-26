@@ -1,11 +1,3 @@
-/* Selector self-check. DSH class names carry build hashes, so a DSH update can silently
-   break any selector. Each context whose probe is on screen checks its entries: required
-   entries missing in a live context are reported; optional ones (states that need a specific
-   moment, e.g. a pending approval) are only recorded once seen. Results: window.__rhineSelfCheck()
-   and the skin settings page.
-   Cost: a missing selector is a full-document scan, and a long transcript has thousands of
-   elements. Cache hits until the next stylesheet revision or explicit fresh scan.
-   Background passes run in idle time, a short slice at a time. */
 const selfCheck = (() => {
   const status = {} // name -> 'ok' | 'miss' | 'unseen' | 'idle'
   const suspect = new Set() // missing once; reported only if still missing on the next pass (views mount in steps)
@@ -84,6 +76,7 @@ const selfCheck = (() => {
 
   function start() {
     reset()
+    const offResolved = resolver.subscribe(reset)
     let idle = 0
     /* A slice every few seconds, at most ~6ms each: a full pass takes a while, which is fine for a diagnostic. */
     const timer = setInterval(() => {
@@ -95,6 +88,7 @@ const selfCheck = (() => {
       return summary()
     }
     return () => {
+      offResolved()
       clearInterval(timer)
       if (idle) window.cancelIdleCallback(idle)
       delete window.__rhineSelfCheck

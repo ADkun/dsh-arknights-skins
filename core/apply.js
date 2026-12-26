@@ -40,7 +40,7 @@ function* attach(ctx) {
   yield whileActive(() => {
     const offFonts = installStyle('rhine-os/fonts', FONT_CSS)
     /* Resolve semantic class targets (core/resolve.js): now, and again when DSH adds stylesheets. */
-    resolver.run()
+    const initialCss = resolver.run().css
     /* Gated blocks (splitGates, core.js): each in its own sheet, media "not all" unless its condition holds. */
     const GATES = {
       booting: () => document.documentElement.classList.contains('rl-booting'),
@@ -53,8 +53,8 @@ function* attach(ctx) {
         if (tag.media !== media) tag.media = media
       }
     }
-    const installCss = () => {
-      const { main, gates } = splitGates(resolver.css())
+    const installCss = (css) => {
+      const { main, gates } = splitGates(css)
       const offMain = installStyle('rhine-os/style', main)
       const offGates = Object.entries(gates).map(([name, text]) => installStyle('rhine-os/gate-' + name, text))
       gateTags = Object.keys(gates).map((name) => document.getElementById('rhine-os/gate-' + name))
@@ -66,7 +66,7 @@ function* attach(ctx) {
         gateTags = []
       }
     }
-    let offCss = installCss()
+    let offCss = installCss(initialCss)
     const htmlMo = new MutationObserver(syncGates)
     htmlMo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     let pending = 0
@@ -77,12 +77,11 @@ function* attach(ctx) {
       if (!touched) return
       clearTimeout(pending)
       pending = setTimeout(() => {
-        const revision = resolver.revision()
-        if (resolver.run()) {
+        const { css } = resolver.run()
+        if (css !== null) {
           offCss()
-          offCss = installCss()
+          offCss = installCss(css)
         }
-        if (revision !== resolver.revision()) selfCheck.reset()
       }, 250)
     })
     sheets.observe(document.head, { childList: true, characterData: true, subtree: true })

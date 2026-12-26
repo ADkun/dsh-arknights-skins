@@ -563,8 +563,8 @@ const resolver = (() => {
   let resolved = new Map()
   let report = { pending: [], stale: [], ambiguous: [] }
   let cssText = ''
-  let revision = 0
   let initialized = false
+  const listeners = new Set()
 
   function run() {
     const modules = readModules(document, PKG)
@@ -590,28 +590,29 @@ const resolver = (() => {
       cssText = splitSubjectIs(toClassSelectors(fill(SKIN_CSS)))
       for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fill(template)
     }
-    if (!initialized || stateChanged) revision++
     initialized = true
-    return tokensChanged
+    const css = tokensChanged ? cssText : null
+    if (stateChanged) {
+      for (const listener of [...listeners]) {
+        try { listener() } catch (err) { console.error('[rhine-os] resolver listener failed', err) }
+      }
+    }
+    return { css, stateChanged }
   }
 
   const state = () => ({ resolved: Object.fromEntries(resolved), pending: [...report.pending], stale: [...report.stale], ambiguous: [...report.ambiguous] })
   window.__rhineResolved = state
+  function subscribe(listener) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
   function dispose() {
     if (window.__rhineResolved === state) delete window.__rhineResolved
   }
-  return { dispose, run, css: () => cssText, state, revision: () => revision }
+  return { dispose, run, state, subscribe }
 })()
 
 /* ── core/selfcheck.js ── */
-/* Selector self-check. DSH class names carry build hashes, so a DSH update can silently
-   break any selector. Each context whose probe is on screen checks its entries: required
-   entries missing in a live context are reported; optional ones (states that need a specific
-   moment, e.g. a pending approval) are only recorded once seen. Results: window.__rhineSelfCheck()
-   and the skin settings page.
-   Cost: a missing selector is a full-document scan, and a long transcript has thousands of
-   elements. Cache hits until the next stylesheet revision or explicit fresh scan.
-   Background passes run in idle time, a short slice at a time. */
 const selfCheck = (() => {
   const status = {} // name -> 'ok' | 'miss' | 'unseen' | 'idle'
   const suspect = new Set() // missing once; reported only if still missing on the next pass (views mount in steps)
@@ -690,6 +691,7 @@ const selfCheck = (() => {
 
   function start() {
     reset()
+    const offResolved = resolver.subscribe(reset)
     let idle = 0
     /* A slice every few seconds, at most ~6ms each: a full pass takes a while, which is fine for a diagnostic. */
     const timer = setInterval(() => {
@@ -701,6 +703,7 @@ const selfCheck = (() => {
       return summary()
     }
     return () => {
+      offResolved()
       clearInterval(timer)
       if (idle) window.cancelIdleCallback(idle)
       delete window.__rhineSelfCheck
@@ -3136,7 +3139,7 @@ function* attach(ctx) {
   yield whileActive(() => {
     const offFonts = installStyle('rhine-os/fonts', FONT_CSS)
     /* Resolve semantic class targets (core/resolve.js): now, and again when DSH adds stylesheets. */
-    resolver.run()
+    const initialCss = resolver.run().css
     /* Gated blocks (splitGates, core.js): each in its own sheet, media "not all" unless its condition holds. */
     const GATES = {
       booting: () => document.documentElement.classList.contains('rl-booting'),
@@ -3149,8 +3152,8 @@ function* attach(ctx) {
         if (tag.media !== media) tag.media = media
       }
     }
-    const installCss = () => {
-      const { main, gates } = splitGates(resolver.css())
+    const installCss = (css) => {
+      const { main, gates } = splitGates(css)
       const offMain = installStyle('rhine-os/style', main)
       const offGates = Object.entries(gates).map(([name, text]) => installStyle('rhine-os/gate-' + name, text))
       gateTags = Object.keys(gates).map((name) => document.getElementById('rhine-os/gate-' + name))
@@ -3162,7 +3165,7 @@ function* attach(ctx) {
         gateTags = []
       }
     }
-    let offCss = installCss()
+    let offCss = installCss(initialCss)
     const htmlMo = new MutationObserver(syncGates)
     htmlMo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     let pending = 0
@@ -3173,12 +3176,11 @@ function* attach(ctx) {
       if (!touched) return
       clearTimeout(pending)
       pending = setTimeout(() => {
-        const revision = resolver.revision()
-        if (resolver.run()) {
+        const { css } = resolver.run()
+        if (css !== null) {
           offCss()
-          offCss = installCss()
+          offCss = installCss(css)
         }
-        if (revision !== resolver.revision()) selfCheck.reset()
       }, 250)
     })
     sheets.observe(document.head, { childList: true, characterData: true, subtree: true })

@@ -34,11 +34,12 @@ function mount(sheets) {
 test('one skin build resolves the same semantic targets for different DSH builds', () => {
   for (const [modalHash, buttonHash] of [['YND1Ca', 'D8qCfW'], ['_7dXmda', 'D8qCfW'], ['newA11', '-newB2']]) {
     const { SELECTORS, resolver } = mount([modal(modalHash), button(buttonHash)])
-    assert.equal(resolver.run(), true)
+    const first = resolver.run()
+    assert.equal(first.stateChanged, true)
     assert.equal(SELECTORS['modal.root'].s, '[class~="' + modalHash + '_root"]')
     assert.equal(SELECTORS['modal.dialog'].s, '[class~="' + modalHash + '_dialog"] [class~="' + buttonHash + '_button"]')
-    assert.match(resolver.css(), new RegExp('\\.' + modalHash.replace(/[-]/g, '\\-') + '_root'))
-    assert.doesNotMatch(resolver.css(), /rl:/)
+    assert.match(first.css, new RegExp('\\.' + modalHash.replace(/[-]/g, '\\-') + '_root'))
+    assert.doesNotMatch(first.css, /rl:/)
     assert.deepEqual(resolver.state().pending, [])
     assert.deepEqual(resolver.state().stale, [])
   }
@@ -46,14 +47,16 @@ test('one skin build resolves the same semantic targets for different DSH builds
 
 test('late stylesheets resolve on the next pass and recompile CSS', () => {
   const { SELECTORS, document, resolver } = mount([modal('YND1Ca')])
-  assert.equal(resolver.run(), true)
+  const first = resolver.run()
+  assert.equal(first.stateChanged, true)
   assert.equal(SELECTORS['modal.dialog'].s, '[class~="YND1Ca_dialog"] [class~="rl:ui-primitives/Button.button"]')
   assert.deepEqual(resolver.state().pending, ['ui-primitives/Button.button'])
-  const first = resolver.css()
   document.styleSheets.push(button('D8qCfW'))
-  assert.equal(resolver.run(), true)
+  const second = resolver.run()
+  assert.equal(second.stateChanged, true)
   assert.equal(SELECTORS['modal.dialog'].s, '[class~="YND1Ca_dialog"] [class~="D8qCfW_button"]')
-  assert.notEqual(resolver.css(), first)
+  assert.equal(typeof second.css, 'string')
+  assert.notEqual(second.css, first.css)
   assert.deepEqual(resolver.state().pending, [])
 })
 
@@ -76,6 +79,104 @@ test('the skin ignores its own stylesheets', () => {
   const { resolver } = mount([sheet('dsh-arknights-skins', 'skin.css', ['.own123_root'])])
   resolver.run()
   assert.deepEqual(resolver.state().pending, ['ui-primitives/Modal.root', 'ui-primitives/Modal.dialog', 'ui-primitives/Button.button'])
+})
+
+test('first run compiles CSS, marks state changed and notifies existing subscribers', () => {
+  const { resolver } = mount([modal('YND1Ca'), button('D8qCfW')])
+  let calls = 0
+  const off = resolver.subscribe(() => {
+    calls++
+    assert.deepEqual(resolver.state().pending, [])
+    assert.equal(resolver.state().resolved['ui-primitives/Button.button'], 'D8qCfW_button')
+  })
+  assert.equal(calls, 0)
+  const first = resolver.run()
+  assert.equal(first.stateChanged, true)
+  assert.match(first.css, /\.YND1Ca_root/)
+  assert.equal(calls, 1)
+  off()
+})
+
+test('an unchanged pass returns no CSS and does not notify', () => {
+  const { resolver } = mount([modal('YND1Ca'), button('D8qCfW')])
+  resolver.run()
+  let calls = 0
+  resolver.subscribe(() => calls++)
+  assert.deepEqual(resolver.run(), { css: null, stateChanged: false })
+  assert.equal(calls, 0)
+})
+
+test('a report-only pending to stale change notifies without returning CSS', () => {
+  const { resolver, document } = mount([])
+  const first = resolver.run()
+  assert.equal(typeof first.css, 'string')
+  let calls = 0
+  let seen = null
+  resolver.subscribe(() => {
+    calls++
+    seen = resolver.state()
+  })
+  document.styleSheets.push(sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/client/Button.module.css', ['.Qw3Er5_primary']))
+  assert.deepEqual(resolver.run(), { css: null, stateChanged: true })
+  assert.equal(calls, 1)
+  assert.deepEqual(seen.stale, ['ui-primitives/Button.button'])
+  assert.deepEqual(seen.pending, ['ui-primitives/Modal.root', 'ui-primitives/Modal.dialog'])
+  assert.deepEqual(seen.resolved, {})
+})
+
+test('a token change returns new CSS and notifies each distinct subscriber once with committed state', () => {
+  const { resolver, document } = mount([modal('YND1Ca')])
+  resolver.run()
+  const seen = []
+  const a = () => seen.push(['a', resolver.state().pending.length, resolver.state().resolved['ui-primitives/Button.button']])
+  const b = () => seen.push(['b', resolver.state().pending.length, resolver.state().resolved['ui-primitives/Button.button']])
+  resolver.subscribe(a)
+  resolver.subscribe(a)
+  resolver.subscribe(b)
+  document.styleSheets.push(button('D8qCfW'))
+  const result = resolver.run()
+  assert.equal(result.stateChanged, true)
+  assert.match(result.css, /\.D8qCfW_button/)
+  assert.deepEqual(seen, [['a', 0, 'D8qCfW_button'], ['b', 0, 'D8qCfW_button']])
+})
+
+test('unsubscribing one listener stops its notifications only', () => {
+  const { resolver, document } = mount([modal('YND1Ca')])
+  resolver.run()
+  let a = 0
+  let b = 0
+  const offA = resolver.subscribe(() => a++)
+  resolver.subscribe(() => b++)
+  document.styleSheets.push(button('D8qCfW'))
+  assert.equal(typeof resolver.run().css, 'string')
+  assert.deepEqual([a, b], [1, 1])
+  offA()
+  document.styleSheets[document.styleSheets.length - 1] = button('Xy9Zz8')
+  const next = resolver.run()
+  assert.equal(next.stateChanged, true)
+  assert.match(next.css, /\.Xy9Zz8_button/)
+  assert.deepEqual([a, b], [1, 2])
+})
+
+test('a throwing subscriber is isolated from other listeners and the returned record', () => {
+  const { resolver, document } = mount([modal('YND1Ca')])
+  resolver.run()
+  const originalError = console.error
+  const logged = []
+  console.error = (...args) => logged.push(args)
+  try {
+    resolver.subscribe(() => { throw new Error('listener failed') })
+    let calls = 0
+    resolver.subscribe(() => calls++)
+    document.styleSheets.push(button('D8qCfW'))
+    const result = resolver.run()
+    assert.equal(result.stateChanged, true)
+    assert.match(result.css, /\.D8qCfW_button/)
+    assert.equal(calls, 1)
+    assert.equal(logged.length, 1)
+  } finally {
+    console.error = originalError
+  }
 })
 
 test('skin sources contain no DSH build hashes', () => {
