@@ -120,7 +120,7 @@ dsh plugin --profile web add ./dsh-arknights-skins-0.4.0.tgz
 
 ### 维护源码（源码仓库）
 
-先运行 `npm test` 和 `npm run build`。皮肤源码不写 DSH 的构建哈希：`core/selectors.mjs` 和 `skins/<id>/css` 只写 `rl:Sheet.part` 语义目标，运行时由 `core/resolve.js` 从当前 DSH 已加载的样式表读取真实类名，`scripts/build.mjs` 会拒绝硬编码哈希。界面结构变化导致部件缺失时，用「设置 → 主题皮肤 → 选择器自检」或 `__rhineSelfCheck(true)` 查看；离线可运行 `npm run check -- <DSH 包目录>` 核对当前安装里缺失的模块或部件，再调整语义目标。
+先运行 `npm test` 和 `npm run build`。皮肤源码不写 DSH 的构建哈希：`core/selectors.mjs` 和 `skins/<id>/css` 只写 `rl:Sheet.part` 语义目标，运行时由 `core/resolve.js` 从当前 DSH 已加载的样式表读取真实类名，`scripts/build.mjs` 会拒绝硬编码哈希。界面结构变化导致部件缺失时，用「设置 → 主题皮肤 → 选择器自检」或 `__rhineSelfCheck(true)` 查看；离线可运行 `npm run check -- <DSH 包目录>` 查看 pending（安装包没有该模块）、stale（模块存在但部件缺失）或 ambiguous（多个候选类名）的语义目标，再调整。
 
 ## 动效与性能
 

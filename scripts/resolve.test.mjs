@@ -2,9 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { HASHED, classesIn } from './semantic.mjs'
+import { classesIn, isHashedClass } from '../core/semantic.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const semanticCode = readFileSync(new URL('../core/semantic.mjs', import.meta.url), 'utf8').replace(/^export (?=(?:const|function)\b)/gm, '')
 const resolveCode = readFileSync(new URL('../core/resolve.js', import.meta.url), 'utf8')
 globalThis.CSS ??= { escape: (s) => s.replace(/[^a-zA-Z0-9_-]/g, (ch) => '\\' + ch), supports: () => true }
 
@@ -19,15 +20,15 @@ const button = (hash) => sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/cli
   '.' + hash + '_button, .' + hash + '_primary',
 ])
 
-function mount(sheets) {
-  const SELECTORS = {
+function mount(sheets, options = {}) {
+  const SELECTORS = options.SELECTORS ?? {
     'modal.root': { s: '[class~="rl:ui-primitives/Modal.root"]' },
     'modal.dialog': { s: '[class~="rl:ui-primitives/Modal.dialog"] [class~="rl:ui-primitives/Button.button"]' },
   }
-  const SKIN_CSS = '[class~="rl:ui-primitives/Modal.root"] [class~="rl:ui-primitives/Modal.dialog"] [class~="rl:ui-primitives/Button.button"] { color: red }'
+  const SKIN_CSS = options.SKIN_CSS ?? '[class~="rl:ui-primitives/Modal.root"] [class~="rl:ui-primitives/Modal.dialog"] [class~="rl:ui-primitives/Button.button"] { color: red }'
   const document = { styleSheets: sheets }
   const window = {}
-  const resolver = new Function('document', 'window', 'SELECTORS', 'SKIN_CSS', 'PKG', resolveCode + '\nreturn resolver')(document, window, SELECTORS, SKIN_CSS, 'dsh-arknights-skins')
+  const resolver = new Function('document', 'window', 'SELECTORS', 'SKIN_CSS', 'PKG', semanticCode + '\n' + resolveCode + '\nreturn resolver')(document, window, SELECTORS, SKIN_CSS, 'dsh-arknights-skins')
   return { SELECTORS, document, window, resolver }
 }
 
@@ -179,6 +180,18 @@ test('a throwing subscriber is isolated from other listeners and the returned re
   }
 })
 
+test('runtime resolves CSS-escaped hashed class tokens from live stylesheets', () => {
+  const { SELECTORS, resolver } = mount([sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/client/Hero.module.css', ['.-\\34 LnlG_root'])], {
+    SELECTORS: { 'hero.root': { s: '[class~="rl:ui-primitives/Hero.root"]' } },
+    SKIN_CSS: '[class~="rl:ui-primitives/Hero.root"] { color: red }',
+  })
+  const result = resolver.run()
+  assert.equal(result.stateChanged, true)
+  assert.equal(SELECTORS['hero.root'].s, '[class~="-4LnlG_root"]')
+  assert.equal(resolver.state().resolved['ui-primitives/Hero.root'], '-4LnlG_root')
+  assert.match(result.css, /\.-4LnlG_root/)
+})
+
 test('skin sources contain no DSH build hashes', () => {
   const sources = [
     ['core/selectors.mjs', readFileSync(new URL('../core/selectors.mjs', import.meta.url), 'utf8')],
@@ -189,7 +202,7 @@ test('skin sources contain no DSH build hashes', () => {
   ]
   for (const [name, text] of sources) {
     for (const { value, ref } of classesIn(text)) {
-      assert.equal(HASHED.test(value), false, name + ': hard-coded ' + value)
+      assert.equal(isHashedClass(value), false, name + ': hard-coded ' + value)
       assert.ok(ref, name + ': ' + value)
     }
   }

@@ -18,9 +18,13 @@ test('build rejects a hard-coded DSH build hash and keeps the previous client', 
   assert.equal(good.status, 0, good.stderr)
   const previous = readFileSync(built, 'utf8')
   const css = join(dir, 'skins/rhine-lab/css/01-controls.css')
-  writeFileSync(css, readFileSync(css, 'utf8') + '\n[class~="YND1Ca_root"] { color: red; }\n')
-  const bad = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: dir, encoding: 'utf8' })
-  assert.equal(bad.status, 1)
-  assert.match(bad.stderr, /hard-coded DSH build hash YND1Ca_root/)
-  assert.equal(readFileSync(built, 'utf8'), previous)
+  const original = readFileSync(css, 'utf8')
+  const bs = String.fromCharCode(92)
+  for (const snippet of ['[class~="YND1Ca_root"] { color: red; }', '[class~="-' + bs + '34 LnlG_root"] { color: red; }']) {
+    writeFileSync(css, original + '\n' + snippet + '\n')
+    const bad = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: dir, encoding: 'utf8' })
+    assert.equal(bad.status, 1)
+    assert.match(bad.stderr, /hard-coded DSH build hash/)
+    assert.equal(readFileSync(built, 'utf8'), previous)
+  }
 })

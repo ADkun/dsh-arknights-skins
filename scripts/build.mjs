@@ -18,7 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { HASHED, classesIn } from './semantic.mjs'
+import { classesIn, isHashedClass } from '../core/semantic.mjs'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const core = (...p) => path.join(root, 'core', ...p)
@@ -45,7 +45,7 @@ function checkClasses(text, where) {
     if (value.startsWith('rl:')) {
       if (ref) refs.add(ref)
       else errors.push(`${where}: malformed semantic class ${value}`)
-    } else if (HASHED.test(value)) errors.push(`${where}: hard-coded DSH build hash ${value}; write rl:package/Sheet.part instead`)
+    } else if (isHashedClass(value)) errors.push(`${where}: hard-coded DSH build hash ${value}; write rl:package/Sheet.part instead`)
   }
 }
 
@@ -101,15 +101,17 @@ const { name: PKG, version: VERSION } = JSON.parse(read(path.join(root, 'package
 
 /* Scripts, in dependency order: the core, each skin in its own closure (identity, tokens, then its independent
    features/), then the settings page and the entry. */
-const part = (label, file) => {
-  const text = read(file)
+const part = (label, file, transform = (text) => text) => {
+  const text = transform(read(file))
   for (const m of text.matchAll(/\b(?:sel|\$1|\$all)\(\s*'([^']+)'/g)) {
     if (!SELECTORS[m[1]]) errors.push(`${label}: unknown selector '${m[1]}'`)
     else used.add(m[1])
   }
   return `\n/* ── ${label} ── */\n` + text
 }
-let js = ['core.js', 'resolve.js', 'selfcheck.js'].map((f) => part('core/' + f, core(f))).join('')
+const stripExports = (text) => text.replace(/^export (?=(?:const|function)\b)/gm, '')
+let js = part('core/semantic.mjs', core('semantic.mjs'), stripExports)
+  + ['core.js', 'resolve.js', 'selfcheck.js'].map((f) => part('core/' + f, core(f))).join('')
 for (const skin of SKINS) {
   const own = ['identity.js', 'tokens.js'].filter((f) => fs.existsSync(path.join(skin.dir, f)))
   const fdir = path.join(skin.dir, 'features')

@@ -5,44 +5,22 @@
    (Modal.module.css → Modal). At runtime this resolver reads the DSH stylesheets already
    loaded in the page and fills in the real tokens for the running build, so one skin build
    follows every DSH build. It runs again whenever DSH adds or replaces a stylesheet. */
-const MODULE_CLASS = /^(_[0-9][\w-]{5}|[\w-]{6})_([A-Za-z]\w*)$/
-const SLOT = /\[class~="rl:([a-z0-9-]+\/[A-Za-z][\w-]*)\.([A-Za-z]\w*)"\]/g
-const shortPackage = (name) => name.replace(/^@[^/]+\//, '').replace(/^dsh-(?:client-)?/, '')
-const CLASS_TOKEN = /\.((?:\\[0-9a-fA-F]{1,6}[ \t]?|\\[^0-9a-fA-F]|[\w-])+)/g
-const unescapeCss = (s) => s.replace(/\\([0-9a-fA-F]{1,6})[ \t]?|\\(.)/g, (_, hex, ch) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : ch))
-function classesInSelector(text, out) {
-  for (const m of text.matchAll(CLASS_TOKEN)) out.add(m[1].includes('\\') ? unescapeCss(m[1]) : m[1])
-}
-
-/* The live DSH modules: package/Sheet → part name → the class tokens that sheet actually defines. */
-function readModules(document, ownPackage) {
-  const modules = new Map()
+function liveSheets(document, ownPackage) {
+  const sheets = []
   for (const sheet of document.styleSheets) {
     const { plugin, path } = sheet.ownerNode?.dataset || {}
-    if (!plugin || !path || plugin === ownPackage) continue
-    const file = path.slice(path.lastIndexOf('/') + 1)
-    if (!file.endsWith('.module.css')) continue
-    const names = new Set()
+    if (!plugin || !path || plugin === ownPackage || !path.endsWith('.module.css')) continue
+    const selectors = []
     const walk = (rules) => {
       for (const r of rules) {
         if (r.cssRules) walk(r.cssRules)
-        if (r.selectorText) classesInSelector(r.selectorText, names)
+        if (r.selectorText) selectors.push(r.selectorText)
       }
     }
     try { walk(sheet.cssRules) } catch { continue }
-    const name = shortPackage(plugin) + '/' + file.slice(0, -'.module.css'.length)
-    let mod = modules.get(name)
-    if (!mod) modules.set(name, (mod = new Map()))
-    for (const c of names) {
-      const match = MODULE_CLASS.exec(c)
-      if (!match) continue
-      const part = match[2]
-      let set = mod.get(part)
-      if (!set) mod.set(part, (set = new Set()))
-      set.add(c)
-    }
+    sheets.push({ plugin, cssPath: path, cssText: selectors.join('\n') })
   }
-  return modules
+  return sheets
 }
 function toClassSelectors(text) {
   return text.replace(/\[class~="([^"\s]+)"\]/g, (_, c) => '.' + CSS.escape(c))
@@ -201,12 +179,10 @@ function splitSubjectIs(text) {
 /* Resolve the skin's semantic targets against the DSH build that is actually on the page. */
 const resolver = (() => {
   const TEMPLATES = Object.fromEntries(Object.entries(SELECTORS).map(([k, v]) => [k, v.s]))
-  const USED = new Set()
-  for (const text of [...Object.values(TEMPLATES), SKIN_CSS]) for (const m of text.matchAll(SLOT)) USED.add(m[1] + '.' + m[2])
-  const fill = (text) => text.replace(SLOT, (slot, name, part) => {
-    const token = resolved.get(name + '.' + part)
-    return token ? '[class~="' + token + '"]' : slot
-  })
+  const USED = new Set(targetsIn([
+    ...Object.entries(TEMPLATES).map(([name, text]) => ({ where: 'selector ' + name, text })),
+    { where: 'skin css', text: SKIN_CSS },
+  ]).keys())
   let resolved = new Map()
   let report = { pending: [], stale: [], ambiguous: [] }
   let cssText = ''
@@ -214,28 +190,16 @@ const resolver = (() => {
   const listeners = new Set()
 
   function run() {
-    const modules = readModules(document, PKG)
-    const next = new Map()
-    const pending = []
-    const stale = []
-    const ambiguous = []
-    for (const ref of USED) {
-      const dot = ref.indexOf('.')
-      const mod = modules.get(ref.slice(0, dot))
-      if (!mod) { pending.push(ref); continue }
-      const set = mod.get(ref.slice(dot + 1))
-      if (!set) stale.push(ref)
-      else if (set.size > 1) ambiguous.push(ref)
-      else next.set(ref, [...set][0])
-    }
-    const nextReport = { pending, stale, ambiguous }
+    const result = resolveTargets(liveSheets(document, PKG), USED)
+    const next = result.resolved
+    const nextReport = { pending: result.pending, stale: result.stale, ambiguous: [...result.ambiguous.keys()] }
     const tokensChanged = !initialized || next.size !== resolved.size || [...next].some(([k, v]) => resolved.get(k) !== v)
     const stateChanged = tokensChanged || JSON.stringify(nextReport) !== JSON.stringify(report)
     report = nextReport
     if (tokensChanged) {
       resolved = next
-      cssText = splitSubjectIs(toClassSelectors(fill(SKIN_CSS)))
-      for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fill(template)
+      cssText = splitSubjectIs(toClassSelectors(fillTargets(SKIN_CSS, resolved)))
+      for (const [k, template] of Object.entries(TEMPLATES)) SELECTORS[k].s = fillTargets(template, resolved)
     }
     initialized = true
     const css = tokensChanged ? cssText : null

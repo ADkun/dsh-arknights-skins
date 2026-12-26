@@ -1,74 +1,38 @@
-// node scripts/check.mjs [@deepseek-ai packages dir | @deepseek-ai/dsh package dir]
-// Audits the skin's semantic targets (rl:package/Sheet.part) against the CSS modules built into an
-// installed DSH. Read-only: it reports missing modules or parts so a structural DSH change
-// can be reviewed. Hash-only changes need no work; the runtime resolves them.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { moduleKey, classesIn } from './semantic.mjs'
+import { resolveTargets, targetsIn } from '../core/semantic.mjs'
+import { installedInventory } from './installed-bundle.mjs'
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const arg = process.argv[2]
 if (!arg) {
   console.error('Usage: node scripts/check.mjs <@deepseek-ai packages dir | @deepseek-ai/dsh package dir>')
   process.exit(2)
 }
-const hasPackages = (dir) => fs.existsSync(dir) && fs.statSync(dir).isDirectory() && fs.readdirSync(dir).some((name) => name.startsWith('dsh-client-ui-'))
-const packages = [arg, path.join(arg, 'node_modules', '@deepseek-ai'), path.join(arg, 'node_modules', '@deepseek-ai', 'dsh', 'node_modules', '@deepseek-ai')].find(hasPackages)
-if (!packages) {
+const inventory = installedInventory(arg)
+if (!inventory) {
   console.error('No DSH packages found under ' + arg)
   process.exit(2)
 }
-
-const registry = new Map() // package/Sheet → part → Set(class token)
-const css = /"([^"]+\.module\.css)":\{text:context=>\x60([\s\S]*?)\x60\}/g
-for (const pkg of fs.readdirSync(packages).sort()) {
-  const lib = path.join(packages, pkg, 'lib')
-  if (!fs.existsSync(lib)) continue
-  for (const file of fs.readdirSync(lib).filter((f) => f.endsWith('.js'))) {
-    const source = fs.readFileSync(path.join(lib, file), 'utf8')
-    if (!source.includes('.module.css')) continue
-    for (const [, cssPath, sheet] of source.matchAll(css)) {
-      const name = moduleKey(pkg, cssPath)
-      let parts = registry.get(name)
-      if (!parts) registry.set(name, (parts = new Map()))
-      for (const [, token, part] of sheet.matchAll(/\.((?:_[0-9][\w-]{5}|[\w-]{6})_([A-Za-z]\w*))/g)) {
-        let set = parts.get(part)
-        if (!set) parts.set(part, (set = new Set()))
-        set.add(token)
-      }
-    }
-  }
-}
-
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const { SELECTORS } = await import(pathToFileURL(path.join(root, 'core', 'selectors.mjs')).href)
-const skinCssDir = path.join(root, 'skins', 'rhine-lab', 'css')
-const texts = [
-  ...Object.entries(SELECTORS).map(([name, entry]) => ['selector ' + name, entry.s]),
-  ...fs.readdirSync(skinCssDir).filter((f) => f.endsWith('.css')).sort().map((f) => ['css/' + f, fs.readFileSync(path.join(skinCssDir, f), 'utf8')]),
-]
-const where = new Map()
-for (const [label, text] of texts) for (const { ref } of classesIn(text)) if (ref) {
-  if (!where.has(ref)) where.set(ref, [])
-  if (!where.get(ref).includes(label)) where.get(ref).push(label)
-}
-
-const missingModules = new Map()
-const missingParts = new Map()
-const ambiguous = new Map()
-for (const ref of [...where.keys()].sort()) {
-  const dot = ref.indexOf('.')
-  const parts = registry.get(ref.slice(0, dot))
-  if (!parts) missingModules.set(ref, where.get(ref))
-  else {
-    const set = parts.get(ref.slice(dot + 1))
-    if (!set) missingParts.set(ref, where.get(ref))
-    else if (set.size > 1) ambiguous.set(ref, [...set])
+const sources = Object.entries(SELECTORS).map(([name, entry]) => ({ where: 'selector ' + name, text: entry.s }))
+const skinsDir = path.join(root, 'skins')
+for (const skin of fs.readdirSync(skinsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()) {
+  const base = path.join(skinsDir, skin)
+  const cssDir = path.join(base, 'css')
+  if (!fs.existsSync(path.join(base, 'skin.json')) || !fs.existsSync(cssDir)) continue
+  for (const file of fs.readdirSync(cssDir).filter((name) => name.endsWith('.css')).sort()) {
+    sources.push({ where: `skins/${skin}/css/${file}`, text: fs.readFileSync(path.join(cssDir, file), 'utf8') })
   }
 }
-console.log('DSH packages: ' + packages)
-console.log(registry.size + ' stylesheets · ' + where.size + ' semantic targets · ' + (where.size - missingModules.size - missingParts.size - ambiguous.size) + ' resolved')
-for (const [title, list] of [['missing module', missingModules], ['missing part', missingParts], ['ambiguous', ambiguous]]) {
-  for (const [ref, detail] of list) console.log('  ' + title + ': ' + ref + '  (' + (Array.isArray(detail) ? detail.join(', ') : detail.slice(0, 3).join(', ')) + ')')
-}
-if (missingModules.size || missingParts.size || ambiguous.size) process.exit(1)
+const targets = targetsIn(sources)
+const refs = [...targets.keys()].sort()
+const report = resolveTargets(inventory.sheets, refs)
+console.log('DSH packages: ' + inventory.packages)
+console.log(`${inventory.sheets.length} stylesheets · ${refs.length} semantic targets · ${report.resolved.size} resolved · ${report.pending.length} pending`)
+const places = (ref) => targets.get(ref).slice(0, 3).join(', ')
+for (const ref of report.pending) console.log(`  pending: ${ref}  (${places(ref)})`)
+for (const ref of report.stale) console.log(`  stale: ${ref}  (${places(ref)})`)
+for (const [ref, tokens] of report.ambiguous) console.log(`  ambiguous: ${ref}  (tokens: ${tokens.join(', ')}; used by ${places(ref)})`)
+if (report.pending.length || report.stale.length || report.ambiguous.size) process.exit(1)
