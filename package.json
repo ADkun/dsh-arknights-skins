@@ -30,7 +30,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test scripts/semantic.test.mjs scripts/resolve.test.mjs scripts/check.test.mjs scripts/build.test.mjs scripts/release.test.mjs",
+    "test": "node --test scripts/semantic.test.mjs scripts/resolve.test.mjs scripts/selfcheck.test.mjs scripts/check.test.mjs scripts/build.test.mjs scripts/release.test.mjs",
     "prepack": "node scripts/build.mjs && npm test"
   },
   "exports": {
