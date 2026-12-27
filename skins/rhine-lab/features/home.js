@@ -6,18 +6,24 @@
    R·H·I·N·E·L·A·B and the typed welcome. */
 
 /* Centre-line lookup table: M samples of the ∞ path, with a ±H depth wave so the loop crosses itself in 3D.
-   Built here (it needs an SVG path for getPointAtLength), drawn by the renderer below. */
+   INF_PATH is three straight runs and two ±166-radius arcs. Sampling that outline directly avoids 2400
+   SVG getPointAtLength calls (about a second on the boot path). */
 const MARK = { lut: null, len: 0, M: 2400, H: 50 }
 function markFields() {
   if (MARK.lut) return
-  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  probe.setAttribute('d', INF_PATH)
-  MARK.len = probe.getTotalLength()
+  const R = 166, half = 121, dx = Math.sqrt(R * R - half * half)
+  const arc = R * (2 * Math.PI - 2 * Math.atan2(half, dx))
+  const line = (x0, y0, x1, y1) => ({ len: Math.hypot(x1 - x0, y1 - y0), at: (u) => [x0 + ((x1 - x0) * u) / Math.hypot(x1 - x0, y1 - y0), y0 + ((y1 - y0) * u) / Math.hypot(x1 - x0, y1 - y0)] })
+  const turn = (cx, start, dir) => ({ len: arc, at: (u) => { const a = start + (dir * u) / R; return [cx + R * Math.cos(a), 297 + R * Math.sin(a)] } })
+  const runs = [line(527.5, 297, 656.3, 176), turn(656.3 + dx, Math.atan2(-half, -dx), 1), line(656.3, 418, 398.7, 176), turn(398.7 - dx, Math.atan2(-half, dx), -1), line(398.7, 418, 527.5, 297)]
+  MARK.len = runs.reduce((n, run) => n + run.len, 0)
   MARK.lut = new Float32Array(MARK.M * 3)
+  let run = 0, from = 0
   for (let j = 0; j < MARK.M; j++) {
     const s = (j / MARK.M) * MARK.len
-    const p = probe.getPointAtLength(s)
-    MARK.lut.set([p.x - 527.5, -(p.y - 297), MARK.H * Math.cos((2 * Math.PI * s) / MARK.len)], j * 3)
+    while (run < runs.length - 1 && s >= from + runs[run].len) from += runs[run++].len
+    const p = runs[run].at(s - from)
+    MARK.lut.set([p[0] - 527.5, -(p[1] - 297), MARK.H * Math.cos((2 * Math.PI * s) / MARK.len)], j * 3)
   }
 }
 

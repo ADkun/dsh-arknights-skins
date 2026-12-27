@@ -5,7 +5,7 @@ import { fillTargets, targetsIn } from '../core/semantic.mjs'
 
 const selfCheckCode = readFileSync(new URL('../core/selfcheck.js', import.meta.url), 'utf8') + '\nreturn selfCheck'
 
-function mount({ selectors, contexts = { app: 'shell.frame' }, dom = [], resolution = {} }) {
+function mount({ selectors, contexts = { app: 'shell.frame' }, dom = [], resolution = {}, window = {} }) {
   const present = new Set(dom)
   const queries = []
   const warnings = []
@@ -42,12 +42,13 @@ function mount({ selectors, contexts = { app: 'shell.frame' }, dom = [], resolut
     },
   }
   const console = { warn: (...parts) => warnings.push(parts.join(' ')) }
-  const selfCheck = new Function('SELECTORS', 'CONTEXTS', 'resolver', 'document', 'console', selfCheckCode)(
+  const selfCheck = new Function('SELECTORS', 'CONTEXTS', 'resolver', 'document', 'console', 'window', selfCheckCode)(
     selectors,
     contexts,
     resolver,
     document,
     console,
+    window,
   )
   let changes = 0
   selfCheck.subscribe(() => changes++)
@@ -59,6 +60,7 @@ function mount({ selectors, contexts = { app: 'shell.frame' }, dom = [], resolut
     add: (selector) => present.add(selector),
     remove: (selector) => present.delete(selector),
     state,
+    window,
   }
 }
 
@@ -232,4 +234,115 @@ test('summary keeps the legacy target fields and folds ambiguous into stale', ()
   assert.deepEqual(summary.ambiguous, ['ui-primitives/Foo.root', 'ui-primitives/Bar.root'])
   assert.deepEqual(summary.pending, ['ui-primitives/Pending.root'])
   assert.equal(summary.resolved, 1)
+})
+test('start does no background work; watch scans in idle slices until done and re-arms on reset', () => {
+  const idle = new Map()
+  let next = 0
+  const window = {
+    requestIdleCallback(fn) {
+      idle.set(++next, fn)
+      return next
+    },
+    cancelIdleCallback(id) {
+      idle.delete(id)
+    },
+    __rhineSelfCheck: undefined,
+  }
+  const env = mount({
+    selectors: {
+      'shell.frame': { s: '[data-frame]' },
+      'sidebar.root': { s: '[data-sidebar]' },
+      'sidebar.collapsed': { s: '[data-collapsed]', opt: true },
+    },
+    dom: ['[data-frame]', '[data-sidebar]'],
+    window,
+  })
+  const stopStart = env.selfCheck.start()
+  assert.equal(idle.size, 0)
+  assert.equal(env.queries.length, 0)
+  assert.equal(typeof window.__rhineSelfCheck, 'function')
+  const stopWatch = env.selfCheck.watch()
+  assert.equal(idle.size, 1)
+  const tick = () => {
+    const [id, fn] = idle.entries().next().value
+    idle.delete(id)
+    fn({ timeRemaining: () => 20, didTimeout: false })
+  }
+  tick()
+  assert.deepEqual(env.selfCheck.summary().ok, ['shell.frame', 'sidebar.root'])
+  assert.deepEqual(env.selfCheck.summary().unseen, ['sidebar.collapsed'])
+  assert.equal(idle.size, 0)
+  env.selfCheck.reset()
+  assert.equal(idle.size, 1)
+  tick()
+  assert.deepEqual(env.selfCheck.summary().ok, ['shell.frame', 'sidebar.root'])
+  assert.equal(idle.size, 0)
+  stopWatch()
+  stopStart()
+  assert.equal(window.__rhineSelfCheck, undefined)
+})
+
+test('a time-boxed idle slice yields and resumes on the next callback', () => {
+  const idle = new Map()
+  let next = 0
+  const window = {
+    requestIdleCallback(fn) {
+      idle.set(++next, fn)
+      return next
+    },
+    cancelIdleCallback(id) {
+      idle.delete(id)
+    },
+  }
+  const env = mount({
+    selectors: {
+      'shell.frame': { s: '[data-frame]' },
+      'sidebar.root': { s: '[data-sidebar]' },
+    },
+    dom: ['[data-frame]', '[data-sidebar]'],
+    window,
+  })
+  const stop = env.selfCheck.watch()
+  const tick = (remaining) => {
+    const [id, fn] = idle.entries().next().value
+    idle.delete(id)
+    fn({ timeRemaining: () => remaining, didTimeout: false })
+  }
+  tick(0)
+  assert.equal(idle.size, 1)
+  assert.equal(env.queries.length, 0)
+  tick(20)
+  assert.equal(idle.size, 0)
+  assert.deepEqual(env.selfCheck.summary().ok, ['shell.frame', 'sidebar.root'])
+  stop()
+})
+
+test('stopping one watcher does not detach reset re-arming from another', () => {
+  const idle = new Map()
+  let next = 0
+  const window = {
+    requestIdleCallback(fn) {
+      idle.set(++next, fn)
+      return next
+    },
+    cancelIdleCallback(id) {
+      idle.delete(id)
+    },
+  }
+  const env = mount({
+    selectors: { 'shell.frame': { s: '[data-frame]' } },
+    dom: ['[data-frame]'],
+    window,
+  })
+  const stopA = env.selfCheck.watch()
+  const stopB = env.selfCheck.watch()
+  while (idle.size) {
+    const [id, fn] = idle.entries().next().value
+    idle.delete(id)
+    fn({ timeRemaining: () => 20, didTimeout: false })
+  }
+  stopA()
+  env.selfCheck.reset()
+  assert.equal(idle.size, 1)
+  stopB()
 })

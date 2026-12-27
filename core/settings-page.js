@@ -65,9 +65,15 @@ const EN = {
 function useSelfCheck() {
   const [snap, setSnap] = useState(() => selfCheck.summary())
   useEffect(() => {
+    const sync = () => setSnap(selfCheck.summary())
     selfCheck.run()
-    setSnap(selfCheck.summary())
-    return selfCheck.subscribe(() => setSnap(selfCheck.summary()))
+    const off = selfCheck.subscribe(sync)
+    const stop = selfCheck.watch()
+    sync()
+    return () => {
+      stop()
+      off()
+    }
   }, [])
   return snap
 }

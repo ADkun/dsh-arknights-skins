@@ -53,3 +53,24 @@ test('fillTargets replaces resolved targets only and keeps unresolved or plain s
   const filled = fillTargets(css, new Map([['ui-primitives/Modal.root', 'Mdl001_root']]))
   assert.equal(filled, '[class~="Mdl001_root"][class~="rl:ui-primitives/Button.button"]:hover, [class~="plain"] {}')
 })
+
+test('fillTargets with an escaper compiles resolved and blocked targets to class selectors in one pass', () => {
+  const css = '[class~="rl:ui-primitives/Modal.root"] [class~="rl:ui-primitives/Button.button"] { color: red }'
+  const escape = (value) => value.replace(/[:/.]/g, '\\$&')
+  const filled = fillTargets(css, new Map([['ui-primitives/Modal.root', 'Mdl001_root']]), escape)
+  assert.equal(filled, '.Mdl001_root .rl\\:ui-primitives\\/Button\\.button { color: red }')
+})
+
+test('resolveTargets reuses cached parses without losing duplicate-sheet ambiguity', () => {
+  const sheets = [
+    sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/client/Modal.module.css', '.Mdl001_root {}'),
+    sheet('@deepseek-ai/dsh-client-ui-primitives', 'src/client/Modal.module.css', '.Mdl002_root {}'),
+  ]
+  const cache = new WeakMap()
+  const targets = ['ui-primitives/Modal.root']
+  const first = resolveTargets(sheets, targets, cache)
+  const second = resolveTargets(sheets, targets, cache)
+  assert.deepEqual([...first.ambiguous], [['ui-primitives/Modal.root', ['Mdl001_root', 'Mdl002_root']]])
+  assert.deepEqual([...second.ambiguous], [...first.ambiguous])
+  assert.equal(second.resolved.size, 0)
+})

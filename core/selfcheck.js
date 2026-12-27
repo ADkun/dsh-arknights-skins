@@ -77,8 +77,10 @@ const selfCheck = (() => {
     /* A timed-out callback (page never idle, e.g. while streaming) still advances a few entries. */
     const until = performance.now() + 6
     for (let n = 0; cursor < names.length && performance.now() < until && (deadline.timeRemaining() > 2 || (deadline.didTimeout && n < 4)); n++) changed = check(names[cursor++], live) || changed
-    if (cursor >= names.length) cursor = 0
+    const complete = cursor >= names.length
+    if (complete) cursor = 0
     if (changed) listeners.forEach((fn) => fn())
+    return complete
   }
 
   function summary() {
@@ -97,17 +99,41 @@ const selfCheck = (() => {
     suspect.clear()
     cursor = 0
     for (const name of names) status[name] = SELECTORS[name].opt ? 'unseen' : 'idle'
+    for (const resume of wakes) resume()
     listeners.forEach(fn => fn())
+  }
+
+  const wakes = new Set()
+  function watch() {
+    let stopped = false
+    let done = false
+    let idle = 0
+    const arm = () => {
+      if (stopped || done || idle) return
+      idle = window.requestIdleCallback((deadline) => {
+        idle = 0
+        if (stopped) return
+        done = slice(deadline)
+        arm()
+      }, { timeout: 10000 })
+    }
+    const resume = () => {
+      done = false
+      arm()
+    }
+    wakes.add(resume)
+    arm()
+    return () => {
+      stopped = true
+      wakes.delete(resume)
+      if (idle) window.cancelIdleCallback(idle)
+      idle = 0
+    }
   }
 
   function start() {
     reset()
     const offResolved = resolver.subscribe(reset)
-    let idle = 0
-    /* A slice every few seconds, at most ~6ms each: a full pass takes a while, which is fine for a diagnostic. */
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && !idle) idle = window.requestIdleCallback((d) => ((idle = 0), slice(d)), { timeout: 10000 })
-    }, 3000)
     window.__rhineSelfCheck = (fresh = false) => {
       if (fresh) { reset(); run() }
       run()
@@ -115,14 +141,13 @@ const selfCheck = (() => {
     }
     return () => {
       offResolved()
-      clearInterval(timer)
-      if (idle) window.cancelIdleCallback(idle)
       delete window.__rhineSelfCheck
     }
   }
 
   return {
     start,
+    watch,
     reset,
     run,
     summary,

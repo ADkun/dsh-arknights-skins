@@ -38,7 +38,6 @@ function* attach(ctx) {
 
   /* Tokens, stylesheet and the body marker. */
   yield whileActive(() => {
-    const offFonts = installStyle('rhine-os/fonts', FONT_CSS)
     /* Resolve semantic class targets (core/resolve.js): now, and again when DSH adds stylesheets. */
     const initialCss = resolver.run().css
     /* Gated blocks (splitGates, core.js): each in its own sheet, media "not all" unless its condition holds. */
@@ -103,7 +102,6 @@ function* attach(ctx) {
       delete document.body.dataset.rlStill
       offTokens()
       offCss()
-      offFonts()
       delete document.body.dataset.dshSkin
     }
   })

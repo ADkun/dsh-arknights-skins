@@ -7,4 +7,4 @@
 
 | 主题 | 条目 | 更新 | 去处 |
 |---|---|---|---|
-| `dsh-plugin-compatibility` | 2 | 2026-12-27 | `knowledge/dsh-plugin-compatibility/` |
+| `dsh-plugin-compatibility` | 4 | 2026-12-27 | `knowledge/dsh-plugin-compatibility/` |

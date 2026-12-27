@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { classesIn, isHashedClass } from '../core/semantic.mjs'
+import { expandSkinCss } from './css-rewrite.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const semanticCode = readFileSync(new URL('../core/semantic.mjs', import.meta.url), 'utf8').replace(/^export (?=(?:const|function)\b)/gm, '')
@@ -223,4 +224,11 @@ test('skin sources contain no DSH build hashes', () => {
       assert.ok(ref, name + ': ' + value)
     }
   }
+})
+test('build-time expansion splits subject lists and restores semantic placeholders', () => {
+  const css = 'body[data-dsh-skin="x"] :is([class~="rl:a/B.root"], [class~="rl:a/C.root"])::after { color: red }'
+  assert.equal(
+    expandSkinCss(css),
+    'body[data-dsh-skin="x"] [class~="rl:a/B.root"]::after, body[data-dsh-skin="x"] [class~="rl:a/C.root"]::after { color: red }',
+  )
 })

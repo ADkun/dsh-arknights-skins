@@ -19,6 +19,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { classesIn, isHashedClass } from '../core/semantic.mjs'
+import { expandSkinCss } from './css-rewrite.mjs'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const core = (...p) => path.join(root, 'core', ...p)
@@ -79,6 +80,8 @@ for (const skin of SKINS) {
     css += `/* ${file} */\n` + text.replace(/^\s+/gm, '').replace(/\n{2,}/g, '\n')
   }
 }
+
+css = expandSkinCss(css)
 
 /* The skin settings page has its own sheet, installed even while the skin is off. */
 const pageCss = read(core('page.css')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s+/gm, '').replace(/\n{2,}/g, '\n')

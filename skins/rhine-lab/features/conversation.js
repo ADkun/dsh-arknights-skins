@@ -314,6 +314,7 @@ feature('conversation', () => {
   let stopFit
   function update() {
     queued = 0
+    observe()
     const col = frameEl()
     const side = $1('shell.sidebarCol') || document
     const root = $1('conv.root', col)
@@ -372,19 +373,28 @@ feature('conversation', () => {
   })
   const frameEl = () => $1('shell.centerCol') || document.body
   let observed = null
-  /* Returns true when it had to re-attach (DSH replaced the column). */
+  let parentMo = null
+  let shellMo = null
   function observe() {
-    const target = frameEl()
-    if (target === observed && observed.isConnected) return false
+    const target = $1('shell.centerCol')
+    if (target === observed && (target ? target.isConnected : shellMo)) return
     mo.disconnect()
     moSide.disconnect()
+    parentMo?.disconnect()
+    shellMo?.disconnect()
     observed = target
+    if (!target) {
+      shellMo = new MutationObserver(() => $1('shell.centerCol') && schedule())
+      shellMo.observe(document.body, { childList: true, subtree: true })
+      return
+    }
     mo.observe(target, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'aria-selected', 'class'] })
     /* The sidebar selection (and its rows' file numbers) drive the header too. */
     const side = $1('shell.sidebarCol')
     if (side) moSide.observe(side, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected', 'data-rl-fno'] })
+    parentMo = new MutationObserver(() => (!observed?.isConnected || $1('shell.centerCol') !== observed) && schedule())
+    if (target.parentElement) parentMo.observe(target.parentElement, { childList: true })
     sideDirty = true
-    return true
   }
   errors = -1
   observe()
@@ -395,8 +405,6 @@ feature('conversation', () => {
     if (state === 'idle') setLap(store.get().lap)
     loop.post({ type: 'still', on: isStill() })
   })
-  /* Re-attach if DSH swapped the column; the observer covers everything else. */
-  const heartbeat = setInterval(() => observe() && schedule(), 2000)
 
   return () => {
     offStore()
@@ -404,7 +412,8 @@ feature('conversation', () => {
     stopFit?.()
     mo.disconnect()
     moSide.disconnect()
-    clearInterval(heartbeat)
+    parentMo?.disconnect()
+    shellMo?.disconnect()
     ro.disconnect()
     themeMo.disconnect()
     loop.stop()
