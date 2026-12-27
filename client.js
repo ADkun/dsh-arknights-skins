@@ -1137,15 +1137,26 @@ feature('conversation', () => {
     const c = getComputedStyle(bg).color
     if (c !== shownColor) loop.post({ type: 'color', color: (shownColor = c) })
   }
-  const themeMo = new MutationObserver(syncColor)
-  themeMo.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-dsh-skin'] })
+  /* Color changes outside body's two theme attributes (Dark Reader <head><style> churn, <html> class,
+     stylesheet re-install) or a detach during syncColor must still reach the canvas. Coalesce observer
+     bursts to one check per frame; kick() also checks on every pass since syncColor dedups by value. */
+  let colorFrame = 0
+  const scheduleColorSync = () => {
+    if (!colorFrame) colorFrame = requestAnimationFrame(() => { colorFrame = 0; syncColor() })
+  }
+  const themeMo = new MutationObserver(scheduleColorSync)
+  themeMo.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-dsh-skin', 'class', 'style'] })
+  themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] })
+  themeMo.observe(document.head, { childList: true, subtree: true, characterData: true })
+  /* Pure CSSOM edits (sheet.insertRule / rule.style) fire no DOM mutations. */
+  const colorTimer = setInterval(() => { if (!document.hidden) syncColor() }, 1000)
   const setLap = (ms) => loop.post({ type: 'lap', ms })
   const parkMark = () => loop.post({ type: 'park' })
   let shown = null
   const kick = () => {
     const on = bg.isConnected && !bg.classList.contains('off')
     if (on !== shown) loop.post({ type: 'show', on: (shown = on) })
-    if (on && !shownColor) syncColor()
+    syncColor()
   }
 
   /* Queries stay inside the conversation column (`col`): a full-document miss walks every node of a long
@@ -1307,6 +1318,8 @@ feature('conversation', () => {
   return () => {
     offStore()
     cancelAnimationFrame(queued)
+    cancelAnimationFrame(colorFrame)
+    clearInterval(colorTimer)
     stopFit?.()
     mo.disconnect()
     moSide.disconnect()
